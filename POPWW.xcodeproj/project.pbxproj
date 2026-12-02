@@ -19,22 +19,31 @@
 		B1000019 /* InputManager.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000018 /* InputManager.mm */; };
 		B1000021 /* AssetManager.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000020 /* AssetManager.mm */; };
 		B1000023 /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000022 /* Shaders.metal */; };
+		B1000031 /* Prince.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000030 /* Prince.mm */; };
+		B1000033 /* Level.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000032 /* Level.mm */; };
+		B1000035 /* SandPowers.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000034 /* SandPowers.mm */; };
+		B1000037 /* Enemy.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000036 /* Enemy.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		B1000000 /* POPWW.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = POPWW.entitlements; sourceTree = "<group>"; };
-		B1000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		B1000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		B1000006 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
-		B1000008 /* AppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppDelegate.mm; sourceTree = "<group>"; };
-		B1000010 /* ViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ViewController.mm; sourceTree = "<group>"; };
-		B1000012 /* MetalRenderer.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MetalRenderer.mm; sourceTree = "<group>"; };
-		B1000014 /* GameEngine.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = GameEngine.mm; sourceTree = "<group>"; };
-		B1000016 /* AudioEngine.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AudioEngine.mm; sourceTree = "<group>"; };
-		B1000018 /* InputManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = InputManager.mm; sourceTree = "<group>"; };
-		B1000020 /* AssetManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AssetManager.mm; sourceTree = "<group>"; };
-		B1000022 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
+		B1000000 /* POPWW.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = POPWW/POPWW.entitlements; sourceTree = "<group>"; };
+		B1000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = POPWW/Info.plist; sourceTree = "<group>"; };
+		B1000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = POPWW/Assets.xcassets; sourceTree = "<group>"; };
+		B1000006 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = POPWW/main.m; sourceTree = "<group>"; };
+		B1000008 /* AppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/AppDelegate.mm; sourceTree = "<group>"; };
+		B1000010 /* ViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/ViewController.mm; sourceTree = "<group>"; };
+		B1000012 /* MetalRenderer.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/MetalRenderer.mm; sourceTree = "<group>"; };
+		B1000014 /* GameEngine.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/GameEngine.mm; sourceTree = "<group>"; };
+		B1000016 /* AudioEngine.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/AudioEngine.mm; sourceTree = "<group>"; };
+		B1000018 /* InputManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/InputManager.mm; sourceTree = "<group>"; };
+		B1000020 /* AssetManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/AssetManager.mm; sourceTree = "<group>"; };
+		B1000022 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders.metal; sourceTree = "<group>"; };
 		B1000024 /* POPWW.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = POPWW.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000030 /* Prince.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Prince.mm; sourceTree = "<group>"; };
+		B1000032 /* Level.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Level.mm; sourceTree = "<group>"; };
+		B1000034 /* SandPowers.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/SandPowers.mm; sourceTree = "<group>"; };
+		B1000036 /* Enemy.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Enemy.mm; sourceTree = "<group>"; };
+		B1000038 /* MathUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = POPWW/MathUtils.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,6 +91,11 @@
 				B1000018 /* InputManager.mm */,
 				B1000020 /* AssetManager.mm */,
 				B1000022 /* Shaders.metal */,
+				B1000030 /* Prince.mm */,
+				B1000032 /* Level.mm */,
+				B1000034 /* SandPowers.mm */,
+				B1000036 /* Enemy.mm */,
+				B1000038 /* MathUtils.h */,
 			);
 			name = "Engine";
 			sourceTree = "<group>";
@@ -192,6 +206,10 @@
 				B1000019 /* InputManager.mm in Sources */,
 				B1000021 /* AssetManager.mm in Sources */,
 				B1000023 /* Shaders.metal in Sources */,
+				B1000031 /* Prince.mm in Sources */,
+				B1000033 /* Level.mm in Sources */,
+				B1000035 /* SandPowers.mm in Sources */,
+				B1000037 /* Enemy.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
