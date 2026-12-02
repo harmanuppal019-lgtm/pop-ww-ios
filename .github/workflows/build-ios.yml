@@ -21,16 +21,14 @@ permissions:
   actions: write
 
 env:
-  XCODE_VERSION: '16.0'
   IOS_SDK: 'iphoneos18.0'
-  DEVELOPER_DIR: '/Applications/Xcode_16.0.app/Contents/Developer'
   # Bundle identifier for this independent build
   BUNDLE_ID: 'com.harman.pop-ww-ios'
 
 jobs:
   build:
     name: Build Unsigned IPA
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
 
     steps:
@@ -39,10 +37,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: List available Xcode versions
+        run: ls -la /Applications/Xcode*.app
+
       - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
+        run: |
+          # Use the latest Xcode available (Xcode 26.x)
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
 
       - name: Show Xcode version
         run: xcodebuild -version
