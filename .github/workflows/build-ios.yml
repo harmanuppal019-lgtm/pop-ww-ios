@@ -1,4 +1,4 @@
-name: Build iOS IPA (Free Apple ID / SideStore)
+name: Build iOS IPA (Unsigned for SideStore)
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ env:
 
 jobs:
   build:
-    name: Build IPA
+    name: Build Unsigned IPA
     runs-on: macos-15
     timeout-minutes: 60
 
@@ -50,22 +50,7 @@ jobs:
       - name: List available SDKs
         run: xcodebuild -showsdks
 
-      - name: Configure automatic signing (Free Apple ID)
-        run: |
-          # For free Apple ID, we use automatic signing with development team
-          # The DEVELOPMENT_TEAM must be set as a repository secret
-          if [ -z "${{ secrets.DEVELOPMENT_TEAM }}" ]; then
-            echo "ERROR: DEVELOPMENT_TEAM secret not set!"
-            echo "Get your Team ID from https://developer.apple.com/account (Membership section)"
-            echo "Add it as DEVELOPMENT_TEAM secret at: https://github.com/${{ github.repository }}/settings/secrets/actions"
-            exit 1
-          fi
-          echo "Using automatic signing for bundle ID: ${{ env.BUNDLE_ID }}"
-          echo "DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}"
-
-      - name: Build with xcodebuild (automatic signing)
-        env:
-          DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
+      - name: Build unsigned archive
         run: |
           set -euo pipefail
 
@@ -83,9 +68,8 @@ jobs:
             BUILD_TARGET="-project $PROJECT"
           fi
 
-          # Build archive with automatic signing
-          # For free Apple ID: CODE_SIGN_STYLE=Automatic, DEVELOPMENT_TEAM optional
-          # Disable xcpretty to see raw xcodebuild output for debugging
+          # Build archive WITHOUT code signing
+          # CODE_SIGNING_ALLOWED=NO produces unsigned binary
           xcodebuild \
             $BUILD_TARGET \
             -scheme "$SCHEME" \
@@ -93,8 +77,8 @@ jobs:
             -sdk ${{ env.IOS_SDK }} \
             -archivePath "build/ios/POPWW-$BUILD_NUMBER.xcarchive" \
             -derivedDataPath "build/ios/DerivedData" \
-            CODE_SIGN_STYLE=Automatic \
-            ${DEVELOPMENT_TEAM:+DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM"} \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             clean archive \
             2>&1 | tee build.log
@@ -105,51 +89,37 @@ jobs:
             exit $exit_code
           fi
 
-      - name: Export unsigned IPA for SideStore
+      - name: Create unsigned IPA for SideStore
         run: |
           set -euo pipefail
 
           BUILD_NUMBER="${{ github.event.inputs.build_number }}"
           BUNDLE_ID="${{ env.BUNDLE_ID }}"
 
-          # Create export options for unsigned/development IPA
-          # method=development creates a .ipa signed with development certificate
-          # SideStore can re-sign this with your free Apple ID
-          cat > ExportOptions.plist << 'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-              <key>method</key>
-              <string>development</string>
-              <key>teamID</key>
-              <string>${DEVELOPMENT_TEAM:-""}</string>
-              <key>signingStyle</key>
-              <string>automatic</string>
-              <key>compileBitcode</key>
-              <false/>
-              <key>stripSwiftSymbols</key>
-              <true/>
-              <key>thinning</key>
-              <string>&lt;none&gt;</string>
-          </dict>
-          </plist>
-          EOF
+          # Find the built .app in the archive
+          ARCHIVE_PATH="build/ios/POPWW-$BUILD_NUMBER.xcarchive"
+          APP_PATH=$(find "$ARCHIVE_PATH" -name "*.app" -type d | head -1)
 
-          # Export IPA
-          xcodebuild \
-            -exportArchive \
-            -archivePath "build/ios/POPWW-$BUILD_NUMBER.xcarchive" \
-            -exportPath "build/ios/Export" \
-            -exportOptionsPlist ExportOptions.plist \
-            | xcpretty || exit ${PIPESTATUS[0]}
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: .app not found in archive"
+            exit 1
+          fi
 
-          # Rename to standard format
-          mv "build/ios/Export/POPWW.ipa" "build/ios/POPWW-native-build-$BUILD_NUMBER.ipa"
+          echo "Found app at: $APP_PATH"
+
+          # Create Payload directory and copy .app
+          rm -rf "build/ios/Payload"
+          mkdir -p "build/ios/Payload"
+          cp -R "$APP_PATH" "build/ios/Payload/"
+
+          # Create unsigned IPA
+          cd "build/ios"
+          zip -r "POPWW-native-build-$BUILD_NUMBER.ipa" "Payload" -q
+          cd ../..
 
           echo "IPA_PATH=build/ios/POPWW-native-build-$BUILD_NUMBER.ipa" >> $GITHUB_ENV
 
-      - name: Verify IPA structure
+      - name: Verify unsigned IPA structure
         run: |
           IPA_PATH="${{ env.IPA_PATH }}"
           echo "Verifying: $IPA_PATH"
@@ -180,8 +150,9 @@ jobs:
               lipo -info "$BINARY" 2>/dev/null || true
               # Check bundle identifier
               /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP_PATH/Info.plist" 2>/dev/null || true
-              # Check code signature
-              codesign -vvv -d "$IPA_PATH" 2>&1 || true
+              # Check code signature (should be unsigned)
+              echo "=== Code Signature ==="
+              codesign -vvv -d "$APP_PATH" 2>&1 || echo "Unsigned (expected)"
             else
               echo "WARNING: POPWW binary not found in .app"
             fi
@@ -190,7 +161,7 @@ jobs:
           fi
           rm -rf "$TMP_DIR"
 
-      - name: Upload IPA artifact
+      - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: POPWW-native-ipa
@@ -211,8 +182,7 @@ jobs:
             - Built on: macOS 15 (Xcode ${{ env.XCODE_VERSION }})
             - iOS SDK: ${{ env.IOS_SDK }}
             - Bundle ID: ${{ env.BUNDLE_ID }}
-            - Signed: Development (Free Apple ID compatible)
-            - For SideStore: Install .ipa directly, SideStore will re-sign
+            - **Unsigned** - SideStore will sign on device with your free Apple ID
           files: |
             build/ios/POPWW-native-build-${{ github.event.inputs.build_number }}.ipa
           draft: false
