@@ -1,0 +1,46 @@
+# Build outputs
+build/
+*.xcarchive
+*.ipa
+DerivedData/
+
+# Xcode
+*.xcworkspace/
+xcuserdata/
+*.xccheckout
+*.moved-aside
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+build-ios-*.log
+
+# Artifacts
+artifacts/
+
+# Extracted assets (large)
+extracted_ipa/
+extracted_bf/*.dat
+
+# Python
+__pycache__/
+*.pyc
+
+# Secrets
+*.p12
+*.mobileprovision
+*.cer
+ExportOptions.plist
+
+# Temporary
+*.tmp
+*.temp

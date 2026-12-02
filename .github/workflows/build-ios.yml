@@ -1,0 +1,177 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: 'Build configuration'
+        required: true
+        default: 'Release'
+        type: choice
+        options:
+          - Debug
+          - Release
+      build_number:
+        description: 'Build number'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  XCODE_VERSION: '15.4'
+  IOS_SDK: 'iphoneos18.0'
+  DEVELOPER_DIR: '/Applications/Xcode_15.4.app/Contents/Developer'
+
+jobs:
+  build:
+    name: Build IPA
+    runs-on: macos-14
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: List available SDKs
+        run: xcodebuild -showsdks
+
+      - name: Import signing certificates
+        if: env.APP_STORE_CONNECT_API_KEY != ''
+        uses: apple-actions/import-certificates@v3
+        with:
+          p12-file-base64: ${{ secrets.P12_CERTIFICATE }}
+          p12-password: ${{ secrets.P12_PASSWORD }}
+          keychain: ${{ runner.temp }}/build.keychain
+
+      - name: Download provisioning profiles
+        if: env.APP_STORE_CONNECT_API_KEY != ''
+        run: |
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "${{ secrets.PROVISIONING_PROFILE }}" | base64 -d > ~/Library/MobileDevice/Provisioning\ Profiles/popww.mobileprovision
+
+      - name: Configure code signing
+        run: |
+          # Create export options plist
+          cat > ExportOptions.plist << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>ad-hoc</string>
+              <key>teamID</key>
+              <string>${{ secrets.APPLE_TEAM_ID }}</string>
+              <key>signingStyle</key>
+              <string>manual</string>
+              <key>provisioningProfiles</key>
+              <dict>
+                  <key>com.gameloft.POP</key>
+                  <string>popww</string>
+              </dict>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Build with xcodebuild
+        run: |
+          set -euo pipefail
+
+          BUILD_NUMBER="${{ github.event.inputs.build_number }}"
+          CONFIGURATION="${{ github.event.inputs.configuration }}"
+          SCHEME="POPWW"
+          WORKSPACE="POPWW.xcworkspace"
+          PROJECT="POPWW.xcodeproj"
+
+          # Determine if workspace or project exists
+          if [ -f "$WORKSPACE/contents.xcworkspacedata" ]; then
+            BUILD_TARGET="-workspace $WORKSPACE"
+          else
+            BUILD_TARGET="-project $PROJECT"
+          fi
+
+          # Build archive
+          xcodebuild \
+            $BUILD_TARGET \
+            -scheme "$SCHEME" \
+            -configuration "$CONFIGURATION" \
+            -sdk ${{ env.IOS_SDK }} \
+            -archivePath "build/ios/POPWW-$BUILD_NUMBER.xcarchive" \
+            -derivedDataPath "build/ios/DerivedData" \
+            CODE_SIGN_IDENTITY="Apple Development" \
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
+            PROVISIONING_PROFILE_SPECIFIER="popww" \
+            clean archive \
+            | xcpretty || exit ${PIPESTATUS[0]}
+
+          # Export IPA
+          xcodebuild \
+            -exportArchive \
+            -archivePath "build/ios/POPWW-$BUILD_NUMBER.xcarchive" \
+            -exportPath "build/ios/Export" \
+            -exportOptionsPlist ExportOptions.plist \
+            | xcpretty || exit ${PIPESTATUS[0]}
+
+          # Rename IPA to standard format
+          mv "build/ios/Export/POPWW.ipa" "build/ios/POPWW-native-build-$BUILD_NUMBER.ipa"
+
+          echo "IPA_PATH=build/ios/POPWW-native-build-$BUILD_NUMBER.ipa" >> $GITHUB_ENV
+
+      - name: Verify IPA
+        run: |
+          IPA_PATH="${{ env.IPA_PATH }}"
+          echo "Verifying: $IPA_PATH"
+
+          # Check file exists and has size
+          if [ ! -f "$IPA_PATH" ]; then
+            echo "ERROR: IPA not found at $IPA_PATH"
+            exit 1
+          fi
+
+          SIZE=$(stat -f%z "$IPA_PATH")
+          echo "IPA size: $SIZE bytes ($((SIZE / 1024 / 1024)) MB)"
+
+          # Verify structure
+          unzip -l "$IPA_PATH" | head -30
+
+          # Verify code signature
+          codesign -vvv -d "$IPA_PATH" 2>&1 || true
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: POPWW-native-ipa
+          path: build/ios/POPWW-native-build-${{ github.event.inputs.build_number }}.ipa
+          retention-days: 30
+
+      - name: Create release (on success)
+        if: success() && github.event.inputs.configuration == 'Release'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: build-${{ github.event.inputs.build_number }}
+          name: "POP WW iOS Build #${{ github.event.inputs.build_number }}"
+          body: |
+            Automated build #${{ github.event.inputs.build_number }}
+
+            - Target: iPhone 12 mini (A14 Bionic)
+            - Configuration: ${{ github.event.inputs.configuration }}
+            - Built on: macOS 14 (Xcode ${{ env.XCODE_VERSION }})
+            - iOS SDK: ${{ env.IOS_SDK }}
+          files: |
+            build/ios/POPWW-native-build-${{ github.event.inputs.build_number }}.ipa
+          draft: false
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
