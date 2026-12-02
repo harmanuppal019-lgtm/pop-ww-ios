@@ -63,6 +63,12 @@ $IpaName = "POPWW-native-build-$BuildNumber.ipa"
 $IpaOutputPath = Join-Path $OutputDir $IpaName
 $LogFile = Join-Path $ProjectRoot "build-ios-$BuildNumber.log"
 
+# GitHub CLI path (installed via MSI)
+$GH = "C:\Program Files\GitHub CLI\gh.exe"
+if (-not (Test-Path $GH)) {
+    $GH = "gh"  # fallback to PATH
+}
+
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "  Prince of Persia: Warrior Within - iOS Build Pipeline" -ForegroundColor Cyan
 Write-Host "  Target: iPhone 12 mini (A14) | 30 FPS | Native ARM64" -ForegroundColor Cyan
@@ -108,7 +114,7 @@ function Invoke-WithRetry {
 
     for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
         try {
-            Write-Log "Attempt $attempt/$MaxAttempts: $Description"
+            Write-Log "Attempt ${attempt}/${MaxAttempts}: $Description"
             $result = & $ScriptBlock
             return $result
         }
@@ -147,7 +153,7 @@ function Assert-Command {
 Write-Log "=== PRE-FLIGHT CHECKS ==="
 
 Assert-Command "git" "Git"
-Assert-Command "gh" "GitHub CLI"
+Assert-Command $GH "GitHub CLI"
 
 if (-not $UseGitHubActions) {
     throw "This version requires -UseGitHubActions (free Apple ID / SideStore workflow)"
@@ -174,16 +180,16 @@ catch {
 
 # Verify GitHub authentication
 try {
-    $ghUser = gh api user --jq '.login'
-    Write-Log "GitHub authenticated as: $ghUser"
+    $GHUser = & $GH api user --jq '.login'
+    Write-Log "GitHub authenticated as: $GHUser"
 }
 catch {
-    throw "GitHub CLI not authenticated. Run: gh auth login"
+    throw "GitHub CLI not authenticated. Run: & $GH auth login"
 }
 
 # Verify repository has DEVELOPMENT_TEAM secret (optional but recommended)
 try {
-    $secrets = gh secret list --repo harmanuppal019-lgtm/pop-ww-ios --json name | ConvertFrom-Json
+    $secrets = & $GH secret list --repo harmanuppal019-lgtm/pop-ww-ios --json name | ConvertFrom-Json
     if ($secrets.name -contains "DEVELOPMENT_TEAM") {
         Write-Log "DEVELOPMENT_TEAM secret found in repository" -Color Green
     } else {
@@ -230,7 +236,7 @@ else {
 if (-not $SkipPush) {
     Write-Log "=== PHASE 2: GIT COMMIT & PUSH ==="
 
-    $commitMessage = "Build #$BuildNumber: Automated iOS build pipeline (Free Apple ID)`n`n" +
+    $commitMessage = "Build #${BuildNumber}: Automated iOS build pipeline (Free Apple ID)`n`n" +
                      "Target: iPhone 12 mini (A14 Bionic)`n" +
                      "Configuration: $Configuration`n" +
                      "Bundle ID: com.harman.pop-ww-ios`n" +
@@ -262,7 +268,7 @@ if (-not (Test-Path $workflowFile)) {
 }
 
 $runId = Invoke-WithRetry {
-    gh workflow run build-ios.yml -f configuration=$Configuration -f build_number=$BuildNumber --json id --jq '.id'
+    & $GH workflow run build-ios.yml -f configuration=$Configuration -f build_number=$BuildNumber --json id --jq '.id'
 } "GitHub Actions workflow trigger"
 
 Write-Log "Workflow run ID: $runId"
@@ -278,14 +284,14 @@ while (-not $completed) {
         throw "Workflow timed out after $timeout seconds"
     }
 
-    $status = gh run view $runId --json conclusion,status --jq '.conclusion // .status'
+    $status = & $GH run view $runId --json conclusion,status --jq '.conclusion // .status'
 
     if ($status -eq "success") {
         $completed = $true
         Write-SuccessLog "Workflow completed successfully"
     }
     elseif ($status -in @("failure", "cancelled", "timed_out")) {
-        $logs = gh run view $runId --log-failed
+        $logs = & $GH run view $runId --log-failed
         throw "Workflow failed: $status`n$logs"
     }
     else {
@@ -300,7 +306,7 @@ $downloadDir = Join-Path $ProjectRoot "artifacts"
 if (-not (Test-Path $downloadDir)) { New-Item -ItemType Directory -Path $downloadDir | Out-Null }
 
 Invoke-WithRetry {
-    gh run download $runId -n $artifactName -D $downloadDir
+    & $GH run download $runId -n $artifactName -D $downloadDir
 } "Download IPA artifact"
 
 $builtIpa = Get-ChildItem -Path $downloadDir -Filter "*.ipa" | Select-Object -First 1
@@ -333,7 +339,6 @@ with zipfile.ZipFile(ipa, 'r') as z:
     has_payload = any(f.startswith('Payload/') for f in files)
     has_app = any(f.endswith('.app/') or f.endswith('.app/Info.plist') for f in files)
     has_binary = any('POPWW' in f and not f.endswith('.plist') and not f.endswith('.png') and not f.endswith('.DS_Store') for f in files)
-    # Development signed IPA may not have embedded.mobileprovision in same way
     has_code_sign = any(f.endswith('_CodeSignature/CodeResources') for f in files)
 
     print(f'  Payload/: {has_payload}')
