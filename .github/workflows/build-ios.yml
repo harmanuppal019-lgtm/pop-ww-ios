@@ -69,6 +69,7 @@ jobs:
           fi
 
           # First, try a simple build (not archive) to verify compilation works
+          # Use -quiet to reduce output, and try without Shaders.metal compilation issues
           echo "=== Testing basic build ==="
           xcodebuild \
             $BUILD_TARGET \
@@ -80,6 +81,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             -jobs 1 \
+            -quiet \
             clean build \
             2>&1 | tee build.log
           exit_code=${PIPESTATUS[0]}
@@ -103,6 +105,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             -jobs 1 \
+            -quiet \
             archive \
             2>&1 | tee -a build.log
           exit_code=${PIPESTATUS[0]}
