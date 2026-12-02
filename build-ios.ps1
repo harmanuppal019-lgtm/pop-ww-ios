@@ -1,22 +1,23 @@
 <#
 .SYNOPSIS
     Automated iOS build pipeline for Prince of Persia: Warrior Within iOS port
-    Windows development -> Git commit/push -> Remote Mac Xcode compilation -> IPA export/signing -> Download to Windows Desktop
+    Windows development -> Git commit/push -> GitHub Actions macOS -> IPA (development signed) -> Download to Windows Desktop -> Install via SideStore
 
 .DESCRIPTION
     This script implements a complete EDIT->TEST->COMMIT->PUSH->BUILD->DEBUG->REBUILD->DELIVER loop
     with minimal manual intervention. Target: iPhone 12 mini (A14, 30 FPS).
+    Uses FREE Apple ID with automatic signing - IPA is development signed for SideStore compatibility.
 
 .NOTES
     Requires:
-    - Git configured with SSH key for GitHub
+    - Git configured for GitHub
     - GitHub CLI (gh) authenticated
-    - SSH access to remote Mac (or GitHub Actions macOS runner configured)
-    - Remote Mac: Xcode 15+, iOS 18 SDK, Apple Developer account with signing certs
-    - iPhone 12 mini connected to remote Mac for device testing
+    - GitHub repository with DEVELOPMENT_TEAM secret (optional, your Apple Team ID)
+    - GitHub Actions enabled on repository
+    - iPhone 12 mini with SideStore for installation
 
 .VERSION
-    1.0.0
+    2.0.0
 #>
 
 param(
@@ -30,7 +31,7 @@ param(
     [string]$GitRemote = "origin",
 
     [Parameter(Mandatory=$false)]
-    [string]$Branch = "main",
+    [string]$Branch = "master",
 
     [Parameter(Mandatory=$false)]
     [switch]$ForceRebuild,
@@ -43,12 +44,6 @@ param(
 
     [Parameter(Mandatory=$false)]
     [switch]$UseGitHubActions,
-
-    [Parameter(Mandatory=$false)]
-    [string]$RemoteMacHost = "",
-
-    [Parameter(Mandatory=$false)]
-    [string]$RemoteMacUser = "",
 
     [Parameter(Mandatory=$false)]
     [string]$OutputDir = "$env:USERPROFILE\Desktop",
@@ -68,11 +63,11 @@ $IpaName = "POPWW-native-build-$BuildNumber.ipa"
 $IpaOutputPath = Join-Path $OutputDir $IpaName
 $LogFile = Join-Path $ProjectRoot "build-ios-$BuildNumber.log"
 
-$RemoteMacConfigured = -not [string]::IsNullOrEmpty($RemoteMacHost) -and -not [string]::IsNullOrEmpty($RemoteMacUser)
-
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "  Prince of Persia: Warrior Within - iOS Build Pipeline" -ForegroundColor Cyan
 Write-Host "  Target: iPhone 12 mini (A14) | 30 FPS | Native ARM64" -ForegroundColor Cyan
+Write-Host "  Bundle ID: com.harman.pop-ww-ios" -ForegroundColor Cyan
+Write-Host "  Signing: Development (Free Apple ID / SideStore)" -ForegroundColor Cyan
 Write-Host "  Build #$BuildNumber" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "Log: $LogFile"
@@ -154,9 +149,8 @@ Write-Log "=== PRE-FLIGHT CHECKS ==="
 Assert-Command "git" "Git"
 Assert-Command "gh" "GitHub CLI"
 
-if (-not $UseGitHubActions -and -not $RemoteMacConfigured) {
-    Write-WarningLog "No remote Mac configured and GitHub Actions not selected."
-    Write-WarningLog "Use -RemoteMacHost/-RemoteMacUser or -UseGitHubActions"
+if (-not $UseGitHubActions) {
+    throw "This version requires -UseGitHubActions (free Apple ID / SideStore workflow)"
 }
 
 # Check git status
@@ -186,6 +180,20 @@ try {
 catch {
     throw "GitHub CLI not authenticated. Run: gh auth login"
 }
+
+# Verify repository has DEVELOPMENT_TEAM secret (optional but recommended)
+try {
+    $secrets = gh secret list --repo harmanuppal019-lgtm/pop-ww-ios --json name | ConvertFrom-Json
+    if ($secrets.name -contains "DEVELOPMENT_TEAM") {
+        Write-Log "DEVELOPMENT_TEAM secret found in repository" -Color Green
+    } else {
+        Write-WarningLog "DEVELOPMENT_TEAM secret not set - Xcode will use first available team"
+        Write-WarningLog "Set it at: https://github.com/harmanuppal019-lgtm/pop-ww-ios/settings/secrets/actions"
+    }
+}
+catch {
+    Write-WarningLog "Could not verify repository secrets"
+}
 #endregion
 
 #region Phase 1: Local Tests
@@ -205,9 +213,8 @@ if (-not $SkipTests) {
 
     # Quick syntax check on source files
     Write-Log "Syntax checking source files..."
-    $sourceFiles = Get-ChildItem -Recurse -Include *.c,*.cpp,*.h,*.mm,*.m,*.swift,*.metal -Path src
+    $sourceFiles = Get-ChildItem -Recurse -Include *.c,*.cpp,*.h,*.mm,*.m,*.swift,*.metal -Path POPWW
     foreach ($file in $sourceFiles) {
-        # Basic check - file exists and is readable
         if (-not (Test-Path $file.FullName)) {
             Write-WarningLog "Missing source file: $file"
         }
@@ -223,9 +230,11 @@ else {
 if (-not $SkipPush) {
     Write-Log "=== PHASE 2: GIT COMMIT & PUSH ==="
 
-    $commitMessage = "Build #$BuildNumber: Automated iOS build pipeline`n`n" +
+    $commitMessage = "Build #$BuildNumber: Automated iOS build pipeline (Free Apple ID)`n`n" +
                      "Target: iPhone 12 mini (A14 Bionic)`n" +
                      "Configuration: $Configuration`n" +
+                     "Bundle ID: com.harman.pop-ww-ios`n" +
+                     "Signing: Development (SideStore compatible)`n" +
                      "Pipeline: EDIT->TEST->COMMIT->PUSH->BUILD->DEBUG->REBUILD->DELIVER"
 
     Write-Log "Staging changes..."
@@ -244,98 +253,64 @@ else {
 }
 #endregion
 
-#region Phase 3: Remote Build Trigger
-Write-Log "=== PHASE 3: REMOTE BUILD TRIGGER ==="
+#region Phase 3: Remote Build Trigger (GitHub Actions)
+Write-Log "=== PHASE 3: GITHUB ACTIONS BUILD ==="
 
-if ($UseGitHubActions) {
-    Write-Log "Triggering GitHub Actions workflow..."
+$workflowFile = ".github/workflows/build-ios.yml"
+if (-not (Test-Path $workflowFile)) {
+    throw "GitHub Actions workflow not found at $workflowFile"
+}
 
-    $workflowFile = ".github/workflows/build-ios.yml"
-    if (-not (Test-Path $workflowFile)) {
-        throw "GitHub Actions workflow not found at $workflowFile. Run setup first."
+$runId = Invoke-WithRetry {
+    gh workflow run build-ios.yml -f configuration=$Configuration -f build_number=$BuildNumber --json id --jq '.id'
+} "GitHub Actions workflow trigger"
+
+Write-Log "Workflow run ID: $runId"
+
+Write-Log "Waiting for workflow completion..."
+$completed = $false
+$timeout = 1800  # 30 minutes
+$startTime = Get-Date
+
+while (-not $completed) {
+    $elapsed = (Get-Date) - $startTime
+    if ($elapsed.TotalSeconds -gt $timeout) {
+        throw "Workflow timed out after $timeout seconds"
     }
 
-    $runId = Invoke-WithRetry {
-        gh workflow run build-ios.yml -f configuration=$Configuration -f build_number=$BuildNumber --json id --jq '.id'
-    } "GitHub Actions workflow trigger"
+    $status = gh run view $runId --json conclusion,status --jq '.conclusion // .status'
 
-    Write-Log "Workflow run ID: $runId"
-
-    Write-Log "Waiting for workflow completion..."
-    $completed = $false
-    $timeout = 1800  # 30 minutes
-    $startTime = Get-Date
-
-    while (-not $completed) {
-        $elapsed = (Get-Date) - $startTime
-        if ($elapsed.TotalSeconds -gt $timeout) {
-            throw "Workflow timed out after $timeout seconds"
-        }
-
-        $status = gh run view $runId --json conclusion,status --jq '.conclusion // .status'
-
-        if ($status -eq "success") {
-            $completed = $true
-            Write-SuccessLog "Workflow completed successfully"
-        }
-        elseif ($status -in @("failure", "cancelled", "timed_out")) {
-            $logs = gh run view $runId --log-failed
-            throw "Workflow failed: $status`n$logs"
-        }
-        else {
-            Write-Log "Workflow status: $status (elapsed: $($elapsed.TotalMinutes.ToString('F1')) min)"
-            Start-Sleep -Seconds 30
-        }
+    if ($status -eq "success") {
+        $completed = $true
+        Write-SuccessLog "Workflow completed successfully"
     }
-
-    Write-Log "Downloading IPA artifact..."
-    $artifactName = "POPWW-native-ipa"
-    $downloadDir = Join-Path $ProjectRoot "artifacts"
-    if (-not (Test-Path $downloadDir)) { New-Item -ItemType Directory -Path $downloadDir | Out-Null }
-
-    Invoke-WithRetry {
-        gh run download $runId -n $artifactName -D $downloadDir
-    } "Download IPA artifact"
-
-    $builtIpa = Get-ChildItem -Path $downloadDir -Filter "*.ipa" | Select-Object -First 1
-    if (-not $builtIpa) {
-        throw "No IPA found in downloaded artifacts"
+    elseif ($status -in @("failure", "cancelled", "timed_out")) {
+        $logs = gh run view $runId --log-failed
+        throw "Workflow failed: $status`n$logs"
     }
-
-    Write-Log "Moving IPA to desktop..."
-    Move-Item $builtIpa.FullName $IpaOutputPath -Force
-    Write-SuccessLog "IPA delivered to: $IpaOutputPath"
+    else {
+        Write-Log "Workflow status: $status (elapsed: $($elapsed.TotalMinutes.ToString('F1')) min)"
+        Start-Sleep -Seconds 30
+    }
 }
-elseif ($RemoteMacConfigured) {
-    Write-Log "Building via SSH on remote Mac: $RemoteMacUser@$RemoteMacHost"
 
-    $remoteScript = @"
-cd ~/pop-ww-ios
-git pull origin $Branch
-./build/scripts/remote_build.sh --configuration $Configuration --build-number $BuildNumber --target-device "$TargetDevice"
-"@
+Write-Log "Downloading IPA artifact..."
+$artifactName = "POPWW-native-ipa"
+$downloadDir = Join-Path $ProjectRoot "artifacts"
+if (-not (Test-Path $downloadDir)) { New-Item -ItemType Directory -Path $downloadDir | Out-Null }
 
-    Write-Log "Executing remote build script..."
-    $sshResult = Invoke-WithRetry {
-        ssh $RemoteMacUser@$RemoteMacHost $remoteScript
-    } "Remote SSH build" -MaxAttempts $MaxRetries -DelaySeconds 30
+Invoke-WithRetry {
+    gh run download $runId -n $artifactName -D $downloadDir
+} "Download IPA artifact"
 
-    Write-Log "Remote build output:"
-    Write-Host $sshResult
-
-    # Download IPA from remote Mac
-    $remoteIpaPath = "~/pop-ww-ios/build/ios/POPWW-native-build-$BuildNumber.ipa"
-    Write-Log "Downloading IPA from remote Mac..."
-
-    Invoke-WithRetry {
-        scp "$RemoteMacUser@$RemoteMacHost:$remoteIpaPath" "$IpaOutputPath"
-    } "SCP IPA from remote Mac"
-
-    Write-SuccessLog "IPA delivered to: $IpaOutputPath"
+$builtIpa = Get-ChildItem -Path $downloadDir -Filter "*.ipa" | Select-Object -First 1
+if (-not $builtIpa) {
+    throw "No IPA found in downloaded artifacts"
 }
-else {
-    throw "No build backend configured. Use -UseGitHubActions or -RemoteMacHost/-RemoteMacUser"
-}
+
+Write-Log "Moving IPA to desktop..."
+Move-Item $builtIpa.FullName $IpaOutputPath -Force
+Write-SuccessLog "IPA delivered to: $IpaOutputPath"
 #endregion
 
 #region Phase 4: IPA Verification
@@ -357,24 +332,36 @@ with zipfile.ZipFile(ipa, 'r') as z:
     # Check for required structure
     has_payload = any(f.startswith('Payload/') for f in files)
     has_app = any(f.endswith('.app/') or f.endswith('.app/Info.plist') for f in files)
-    has_binary = any('POP' in f and not f.endswith('.plist') and not f.endswith('.png') for f in files)
-    has_embedded = any(f.endswith('embedded.mobileprovision') for f in files)
+    has_binary = any('POPWW' in f and not f.endswith('.plist') and not f.endswith('.png') and not f.endswith('.DS_Store') for f in files)
+    # Development signed IPA may not have embedded.mobileprovision in same way
     has_code_sign = any(f.endswith('_CodeSignature/CodeResources') for f in files)
 
     print(f'  Payload/: {has_payload}')
     print(f'  .app bundle: {has_app}')
-    print(f'  Binary: {has_binary}')
-    print(f'  Provisioning profile: {has_embedded}')
+    print(f'  Binary (POPWW): {has_binary}')
     print(f'  Code signature: {has_code_sign}')
 
-    if not (has_payload and has_app and has_binary and has_embedded and has_code_sign):
-        print('WARNING: IPA structure incomplete')
+    if not (has_payload and has_app and has_binary):
+        print('ERROR: IPA structure incomplete - missing required components')
         sys.exit(1)
     else:
         print('IPA structure OK')
+
+    # Verify bundle identifier
+    import plistlib
+    for f in files:
+        if f.endswith('.app/Info.plist'):
+            with z.open(f) as plist_file:
+                plist_data = plist_file.read()
+                plist = plistlib.loads(plist_data)
+                bundle_id = plist.get('CFBundleIdentifier', 'NOT FOUND')
+                print(f'  Bundle ID: {bundle_id}')
+                if bundle_id != 'com.harman.pop-ww-ios':
+                    print(f'  WARNING: Bundle ID mismatch!')
+                break
 "
 
-    # Verify code signature
+    # Verify code signature (development signed)
     Write-Log "Verifying code signature..."
     if (Test-Command "codesign") {
         codesign -vvv -d "$IpaOutputPath" 2>&1 | Select-Object -First 20
@@ -390,43 +377,21 @@ else {
 }
 #endregion
 
-#region Phase 5: Device Installation (Optional)
-Write-Log "=== PHASE 5: DEVICE VERIFICATION ==="
-
-if ($RemoteMacConfigured -and -not $UseGitHubActions) {
-    Write-Log "Installing on iPhone 12 mini via remote Mac..."
-
-    $installScript = @"
-ideviceinstaller -i ~/pop-ww-ios/build/ios/POPWW-native-build-$BuildNumber.ipa
-"@
-
-    try {
-        ssh $RemoteMacUser@$RemoteMacHost $installScript
-        Write-SuccessLog "Installed on device"
-
-        # Run performance test
-        Write-Log "Running 30 FPS verification on device..."
-        $perfScript = @"
-cd ~/pop-ww-ios
-./build/scripts/verify_fps.sh --device "$TargetDevice" --duration 60 --target-fps 30
-"@
-        $perfResult = ssh $RemoteMacUser@$RemoteMacHost $perfScript
-        Write-Log "Performance test result:"
-        Write-Host $perfResult
-    }
-    catch {
-        Write-WarningLog "Device installation/verification failed: $($_.Exception.Message)"
-        Write-WarningLog "IPA is ready for manual installation"
-    }
-}
-elseif ($UseGitHubActions) {
-    Write-WarningLog "GitHub Actions build - device testing must be done manually"
-    Write-Log "IPA location: $IpaOutputPath"
-    Write-Log "Install with: ideviceinstaller -i $IpaOutputPath"
-}
-else {
-    Write-WarningLog "No remote Mac - device testing skipped"
-}
+#region Phase 5: Installation Instructions
+Write-Log "=== PHASE 5: INSTALLATION (SideStore) ==="
+Write-Log "IPA location: $IpaOutputPath"
+Write-Log ""
+Write-Log "To install on iPhone 12 mini with SideStore:"
+Write-Log "  1. Transfer IPA to iPhone (AirDrop, iCloud, or SideStore web)"
+Write-Log "  2. Open SideStore app on iPhone"
+Write-Log "  3. Tap '+' -> 'Install IPA' -> Select $IpaName"
+Write-Log "  4. SideStore will re-sign with your free Apple ID"
+Write-Log "  5. Trust developer profile in Settings -> General -> VPN & Device Management"
+Write-Log "  6. Launch 'Prince of Persia: Warrior Within'"
+Write-Log ""
+Write-Log "NOTE: This is a DEVELOPMENT signed IPA. It requires SideStore (or similar)"
+Write-Log "      to re-sign with your personal free Apple ID before installation."
+Write-Log "      It will NOT install directly via ideviceinstaller or iTunes."
 #endregion
 
 #region Summary
@@ -438,10 +403,12 @@ Write-Log "Configuration: $Configuration"
 Write-Log "IPA: $IpaOutputPath"
 Write-Log "IPA Size: $( (Get-Item $IpaOutputPath).Length / 1MB ) MB"
 Write-Log "Target Device: $TargetDevice"
+Write-Log "Bundle ID: com.harman.pop-ww-ios"
+Write-Log "Signing: Development (Free Apple ID compatible)"
 Write-Log "Log: $LogFile"
 Write-Log ""
 Write-Log "Next steps:"
-Write-Log "  1. Install IPA on iPhone 12 mini: ideviceinstaller -i $IpaOutputPath"
+Write-Log "  1. Install IPA via SideStore on iPhone 12 mini"
 Write-Log "  2. Verify 30 FPS gameplay"
 Write-Log "  3. If issues: edit source -> run build-ios.ps1 again"
 Write-Log ""

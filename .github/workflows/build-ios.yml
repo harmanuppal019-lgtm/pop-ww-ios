@@ -1,4 +1,4 @@
-name: Build iOS IPA
+name: Build iOS IPA (Free Apple ID / SideStore)
 
 on:
   workflow_dispatch:
@@ -24,6 +24,8 @@ env:
   XCODE_VERSION: '15.4'
   IOS_SDK: 'iphoneos18.0'
   DEVELOPER_DIR: '/Applications/Xcode_15.4.app/Contents/Developer'
+  # Bundle identifier for this independent build
+  BUNDLE_ID: 'com.harman.pop-ww-ios'
 
 jobs:
   build:
@@ -48,44 +50,16 @@ jobs:
       - name: List available SDKs
         run: xcodebuild -showsdks
 
-      - name: Import signing certificates
-        if: env.APP_STORE_CONNECT_API_KEY != ''
-        uses: apple-actions/import-certificates@v3
-        with:
-          p12-file-base64: ${{ secrets.P12_CERTIFICATE }}
-          p12-password: ${{ secrets.P12_PASSWORD }}
-          keychain: ${{ runner.temp }}/build.keychain
-
-      - name: Download provisioning profiles
-        if: env.APP_STORE_CONNECT_API_KEY != ''
+      - name: Configure automatic signing (Free Apple ID)
         run: |
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "${{ secrets.PROVISIONING_PROFILE }}" | base64 -d > ~/Library/MobileDevice/Provisioning\ Profiles/popww.mobileprovision
+          # For free Apple ID, we use automatic signing with development team
+          # The DEVELOPMENT_TEAM must be set as a repository secret or environment variable
+          # If not set, Xcode will use the first available team
+          echo "Using automatic signing for bundle ID: ${{ env.BUNDLE_ID }}"
 
-      - name: Configure code signing
-        run: |
-          # Create export options plist
-          cat > ExportOptions.plist << 'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-              <key>method</key>
-              <string>ad-hoc</string>
-              <key>teamID</key>
-              <string>${{ secrets.APPLE_TEAM_ID }}</string>
-              <key>signingStyle</key>
-              <string>manual</string>
-              <key>provisioningProfiles</key>
-              <dict>
-                  <key>com.gameloft.POP</key>
-                  <string>popww</string>
-              </dict>
-          </dict>
-          </plist>
-          EOF
-
-      - name: Build with xcodebuild
+      - name: Build with xcodebuild (automatic signing)
+        env:
+          DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
         run: |
           set -euo pipefail
 
@@ -94,6 +68,7 @@ jobs:
           SCHEME="POPWW"
           WORKSPACE="POPWW.xcworkspace"
           PROJECT="POPWW.xcodeproj"
+          BUNDLE_ID="${{ env.BUNDLE_ID }}"
 
           # Determine if workspace or project exists
           if [ -f "$WORKSPACE/contents.xcworkspacedata" ]; then
@@ -102,7 +77,8 @@ jobs:
             BUILD_TARGET="-project $PROJECT"
           fi
 
-          # Build archive
+          # Build archive with automatic signing
+          # For free Apple ID: CODE_SIGN_STYLE=Automatic, DEVELOPMENT_TEAM optional
           xcodebuild \
             $BUILD_TARGET \
             -scheme "$SCHEME" \
@@ -110,11 +86,42 @@ jobs:
             -sdk ${{ env.IOS_SDK }} \
             -archivePath "build/ios/POPWW-$BUILD_NUMBER.xcarchive" \
             -derivedDataPath "build/ios/DerivedData" \
-            CODE_SIGN_IDENTITY="Apple Development" \
-            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
-            PROVISIONING_PROFILE_SPECIFIER="popww" \
+            CODE_SIGN_STYLE=Automatic \
+            ${DEVELOPMENT_TEAM:+DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM"} \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             clean archive \
             | xcpretty || exit ${PIPESTATUS[0]}
+
+      - name: Export unsigned IPA for SideStore
+        run: |
+          set -euo pipefail
+
+          BUILD_NUMBER="${{ github.event.inputs.build_number }}"
+          BUNDLE_ID="${{ env.BUNDLE_ID }}"
+
+          # Create export options for unsigned/development IPA
+          # method=development creates a .ipa signed with development certificate
+          # SideStore can re-sign this with your free Apple ID
+          cat > ExportOptions.plist << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>development</string>
+              <key>teamID</key>
+              <string>${DEVELOPMENT_TEAM:-""}</string>
+              <key>signingStyle</key>
+              <string>automatic</string>
+              <key>compileBitcode</key>
+              <false/>
+              <key>stripSwiftSymbols</key>
+              <true/>
+              <key>thinning</key>
+              <string>&lt;none&gt;</string>
+          </dict>
+          </plist>
+          EOF
 
           # Export IPA
           xcodebuild \
@@ -124,12 +131,12 @@ jobs:
             -exportOptionsPlist ExportOptions.plist \
             | xcpretty || exit ${PIPESTATUS[0]}
 
-          # Rename IPA to standard format
+          # Rename to standard format
           mv "build/ios/Export/POPWW.ipa" "build/ios/POPWW-native-build-$BUILD_NUMBER.ipa"
 
           echo "IPA_PATH=build/ios/POPWW-native-build-$BUILD_NUMBER.ipa" >> $GITHUB_ENV
 
-      - name: Verify IPA
+      - name: Verify IPA structure
         run: |
           IPA_PATH="${{ env.IPA_PATH }}"
           echo "Verifying: $IPA_PATH"
@@ -144,10 +151,31 @@ jobs:
           echo "IPA size: $SIZE bytes ($((SIZE / 1024 / 1024)) MB)"
 
           # Verify structure
-          unzip -l "$IPA_PATH" | head -30
+          echo "=== IPA Contents ==="
+          unzip -l "$IPA_PATH"
 
-          # Verify code signature
-          codesign -vvv -d "$IPA_PATH" 2>&1 || true
+          # Verify executable architecture
+          echo "=== Verifying Executable ==="
+          TMP_DIR=$(mktemp -d)
+          unzip -q "$IPA_PATH" -d "$TMP_DIR"
+          APP_PATH=$(find "$TMP_DIR" -name "*.app" -type d | head -1)
+          if [ -n "$APP_PATH" ]; then
+            BINARY=$(find "$APP_PATH" -name "POPWW" -type f | head -1)
+            if [ -n "$BINARY" ]; then
+              echo "Binary found: $BINARY"
+              file "$BINARY"
+              lipo -info "$BINARY" 2>/dev/null || true
+              # Check bundle identifier
+              /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP_PATH/Info.plist" 2>/dev/null || true
+              # Check code signature
+              codesign -vvv -d "$IPA_PATH" 2>&1 || true
+            else
+              echo "WARNING: POPWW binary not found in .app"
+            fi
+          else
+            echo "WARNING: .app bundle not found in IPA"
+          fi
+          rm -rf "$TMP_DIR"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
@@ -169,6 +197,9 @@ jobs:
             - Configuration: ${{ github.event.inputs.configuration }}
             - Built on: macOS 14 (Xcode ${{ env.XCODE_VERSION }})
             - iOS SDK: ${{ env.IOS_SDK }}
+            - Bundle ID: ${{ env.BUNDLE_ID }}
+            - Signed: Development (Free Apple ID compatible)
+            - For SideStore: Install .ipa directly, SideStore will re-sign
           files: |
             build/ios/POPWW-native-build-${{ github.event.inputs.build_number }}.ipa
           draft: false
