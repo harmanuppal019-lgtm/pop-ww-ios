@@ -10,8 +10,14 @@ jobs:
     steps:
       - run: echo "Linux runner works!"
 
-  test-macos:
-    name: Test macOS Runner
-    runs-on: macos-14
+  test-macos-15:
+    name: Test macOS-15 Runner
+    runs-on: macos-15
     steps:
-      - run: echo "macOS runner works!"
+      - run: echo "macOS-15 runner works!"
+
+  test-macos-latest:
+    name: Test macOS Latest Runner
+    runs-on: macos-latest
+    steps:
+      - run: echo "macOS-latest runner works!"
