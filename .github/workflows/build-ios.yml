@@ -69,7 +69,7 @@ jobs:
           fi
 
           # First, try a simple build (not archive) to verify compilation works
-          # Use -quiet to reduce output, and try without Shaders.metal compilation issues
+          # Remove -quiet to see actual compiler output
           echo "=== Testing basic build ==="
           xcodebuild \
             $BUILD_TARGET \
@@ -81,13 +81,12 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             -jobs 1 \
-            -quiet \
             clean build \
             2>&1 | tee build.log
           exit_code=${PIPESTATUS[0]}
           if [ $exit_code -ne 0 ]; then
-            echo "=== BUILD FAILED - Last 100 lines ==="
-            tail -100 build.log
+            echo "=== BUILD FAILED - Last 150 lines ==="
+            tail -150 build.log
             exit $exit_code
           fi
           echo "=== Basic build succeeded ==="
@@ -105,13 +104,12 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             -jobs 1 \
-            -quiet \
             archive \
             2>&1 | tee -a build.log
           exit_code=${PIPESTATUS[0]}
           if [ $exit_code -ne 0 ]; then
-            echo "=== ARCHIVE FAILED - Last 100 lines ==="
-            tail -100 build.log
+            echo "=== ARCHIVE FAILED - Last 150 lines ==="
+            tail -150 build.log
             exit $exit_code
           fi
 
