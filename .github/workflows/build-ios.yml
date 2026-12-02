@@ -68,8 +68,30 @@ jobs:
             BUILD_TARGET="-project $PROJECT"
           fi
 
-          # Build archive WITHOUT code signing
-          # CODE_SIGNING_ALLOWED=NO produces unsigned binary
+          # First, try a simple build (not archive) to verify compilation works
+          echo "=== Testing basic build ==="
+          xcodebuild \
+            $BUILD_TARGET \
+            -scheme "$SCHEME" \
+            -configuration "$CONFIGURATION" \
+            -sdk ${{ env.IOS_SDK }} \
+            -derivedDataPath "build/ios/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            -jobs 1 \
+            clean build \
+            2>&1 | tee build.log
+          exit_code=${PIPESTATUS[0]}
+          if [ $exit_code -ne 0 ]; then
+            echo "=== BUILD FAILED - Last 100 lines ==="
+            tail -100 build.log
+            exit $exit_code
+          fi
+          echo "=== Basic build succeeded ==="
+
+          # Now try archive with single job
+          echo "=== Building archive ==="
           xcodebuild \
             $BUILD_TARGET \
             -scheme "$SCHEME" \
@@ -80,11 +102,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-            clean archive \
-            2>&1 | tee build.log
+            -jobs 1 \
+            archive \
+            2>&1 | tee -a build.log
           exit_code=${PIPESTATUS[0]}
           if [ $exit_code -ne 0 ]; then
-            echo "=== BUILD FAILED - Last 100 lines ==="
+            echo "=== ARCHIVE FAILED - Last 100 lines ==="
             tail -100 build.log
             exit $exit_code
           fi
