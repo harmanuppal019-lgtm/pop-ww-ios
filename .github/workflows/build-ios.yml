@@ -21,9 +21,9 @@ permissions:
   actions: write
 
 env:
-  XCODE_VERSION: '16.0'
+  XCODE_VERSION: '26.6'
   IOS_SDK: 'iphoneos18.0'
-  DEVELOPER_DIR: '/Applications/Xcode_16.0.app/Contents/Developer'
+  DEVELOPER_DIR: '/Applications/Xcode_26.6.app/Contents/Developer'
   # Bundle identifier for this independent build
   BUNDLE_ID: 'com.harman.pop-ww-ios'
 
