@@ -199,4 +199,8 @@
     _uniforms = uniforms;
 }
 
+- (void)setProjectionMatrix:(matrix_float4x4)matrix {
+    _uniforms.projectionMatrix = matrix;
+}
+
 @end

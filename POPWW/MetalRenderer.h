@@ -6,10 +6,11 @@
 typedef struct {
     matrix_float4x4 modelViewProjection;
     matrix_float4x4 modelView;
+    matrix_float4x4 projectionMatrix;
     matrix_float3x3 normalMatrix;
     vector_float4 color;
     float time;
-    float padding[3];
+    float padding[2];
 } Uniforms;
 
 typedef struct {
@@ -25,6 +26,7 @@ typedef struct {
 @property (readonly, nonatomic) id<MTLCommandQueue> commandQueue;
 @property (readonly, nonatomic) id<MTLRenderPipelineState> pipelineState;
 @property (readonly, nonatomic) id<MTLDepthStencilState> depthStencilState;
+@property (readonly, nonatomic) id<MTLBuffer> uniformBuffer;
 
 - (instancetype)initWithView:(MTKView *)view;
 - (void)renderFrameWithDeltaTime:(CFTimeInterval)deltaTime gameEngine:(id)gameEngine;
@@ -33,5 +35,7 @@ typedef struct {
 - (id<MTLBuffer>)createIndexBuffer:(const uint16_t *)indices count:(NSUInteger)count;
 - (id<MTLTexture>)loadTextureNamed:(NSString *)name;
 - (void)drawMesh:(id)mesh withUniforms:(Uniforms *)uniforms;
+- (void)setProjectionMatrix:(matrix_float4x4)matrix;
+- (void)setUniforms:(Uniforms)uniforms;
 
 @end

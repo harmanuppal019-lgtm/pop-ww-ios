@@ -1,0 +1,360 @@
+#import "SandPowers.h"
+#import "MetalRenderer.h"
+#import "Prince.h"
+#import "MathUtils.h"
+#import <MetalKit/MetalKit.h>
+
+typedef struct {
+    vector_float3 position;
+    vector_float3 velocity;
+    float life;
+    float maxLife;
+    float size;
+    vector_float4 color;
+} SandParticle;
+
+@interface SandPowers ()
+
+@property (nonatomic) MetalRenderer *renderer;
+@property (nonatomic) Prince *prince;
+@property (nonatomic) BOOL rewindActive;
+@property (nonatomic) BOOL slowActive;
+@property (nonatomic) BOOL eyeActive;
+@property (nonatomic) BOOL blastActive;
+@property (nonatomic) BOOL shieldActive;
+
+@property (nonatomic) float rewindTimeRemaining;
+@property (nonatomic) float slowTimeRemaining;
+@property (nonatomic) float eyeTimeRemaining;
+@property (nonatomic) float blastCooldown;
+@property (nonatomic) float shieldTimeRemaining;
+
+@property (nonatomic) NSMutableArray<SandParticle> *rewindParticles;
+@property (nonatomic) NSMutableArray<SandParticle> *slowParticles;
+@property (nonatomic) NSMutableArray<SandParticle> *blastParticles;
+
+@property (nonatomic) id<MTLBuffer> particleBuffer;
+@property (nonatomic) id<MTLTexture> sandTexture;
+@property (nonatomic) id<MTLRenderPipelineState> particlePipeline;
+
+@end
+
+@implementation SandPowers
+
+- (instancetype)initWithRenderer:(MetalRenderer *)renderer prince:(Prince *)prince {
+    self = [super init];
+    if (self) {
+        _renderer = renderer;
+        _prince = prince;
+        _rewindParticles = [NSMutableArray array];
+        _slowParticles = [NSMutableArray array];
+        _blastParticles = [NSMutableArray array];
+        _sandTexture = [_renderer loadTextureNamed:@"sand_particle"];
+        [self buildParticlePipeline];
+    }
+    return self;
+}
+
+- (void)buildParticlePipeline {
+    id<MTLLibrary> library = [_renderer.device newDefaultLibrary];
+    MTLRenderPipelineDescriptor *desc = [[MTLRenderPipelineDescriptor alloc] init];
+    desc.label = @"Sand Particle Pipeline";
+    desc.vertexFunction = [library newFunctionWithName:@"vertex_particle"];
+    desc.fragmentFunction = [library newFunctionWithName:@"fragment_particle"];
+    desc.colorAttachments[0].pixelFormat = _renderer.view.colorPixelFormat;
+    desc.depthAttachmentPixelFormat = _renderer.view.depthStencilPixelFormat;
+
+    // Additive blending for particles
+    desc.colorAttachments[0].blendingEnabled = YES;
+    desc.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+    desc.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOne;
+    desc.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne;
+    desc.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+
+    MTLVertexDescriptor *vertexDesc = [[MTLVertexDescriptor alloc] init];
+    vertexDesc.attributes[0].format = MTLVertexFormatFloat3;
+    vertexDesc.attributes[0].offset = 0;
+    vertexDesc.attributes[0].bufferIndex = 0;
+    vertexDesc.attributes[1].format = MTLVertexFormatFloat;
+    vertexDesc.attributes[1].offset = sizeof(vector_float3);
+    vertexDesc.attributes[1].bufferIndex = 0;
+    vertexDesc.attributes[2].format = MTLVertexFormatFloat4;
+    vertexDesc.attributes[2].offset = sizeof(vector_float3) + sizeof(float);
+    vertexDesc.attributes[2].bufferIndex = 0;
+    vertexDesc.layouts[0].stride = sizeof(SandParticle);
+    vertexDesc.layouts[0].stepFunction = MTLVertexStepFunctionPerVertex;
+
+    desc.vertexDescriptor = vertexDesc;
+
+    NSError *error = nil;
+    _particlePipeline = [_renderer.device newRenderPipelineStateWithDescriptor:desc error:&error];
+    if (!_particlePipeline) {
+        NSLog(@"Failed to create particle pipeline: %@", error);
+    }
+}
+
+- (void)update:(CFTimeInterval)deltaTime {
+    // Update rewind
+    if (_rewindActive) {
+        _rewindTimeRemaining -= deltaTime;
+        [self emitRewindParticles:deltaTime];
+        if (_rewindTimeRemaining <= 0) {
+            _rewindActive = NO;
+        }
+    }
+
+    // Update slow
+    if (_slowActive) {
+        _slowTimeRemaining -= deltaTime;
+        [self emitSlowParticles:deltaTime];
+        if (_slowTimeRemaining <= 0) {
+            _slowActive = NO;
+        }
+    }
+
+    // Update eye
+    if (_eyeActive) {
+        _eyeTimeRemaining -= deltaTime;
+        if (_eyeTimeRemaining <= 0) {
+            _eyeActive = NO;
+        }
+    }
+
+    // Update blast
+    if (_blastActive) {
+        [self updateBlastParticles:deltaTime];
+    }
+
+    if (_blastCooldown > 0) {
+        _blastCooldown -= deltaTime;
+    }
+
+    // Update shield
+    if (_shieldActive) {
+        _shieldTimeRemaining -= deltaTime;
+        if (_shieldTimeRemaining <= 0) {
+            _shieldActive = NO;
+        }
+    }
+
+    // Update all particles
+    [self updateParticles:_rewindParticles deltaTime:deltaTime];
+    [self updateParticles:_slowParticles deltaTime:deltaTime];
+    [self updateParticles:_blastParticles deltaTime:deltaTime];
+
+    // Upload to GPU buffer
+    [self uploadParticles];
+}
+
+- (void)emitRewindParticles:(CFTimeInterval)deltaTime {
+    int count = 20 * deltaTime;
+    for (int i = 0; i < count; i++) {
+        SandParticle p;
+        float angle = arc4random_uniform(360) * M_PI / 180.0;
+        float radius = 0.5 + (arc4random_uniform(100) / 100.0) * 1.5;
+        p.position = vector_add(_prince.position, vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 50.0, sinf(angle) * radius));
+        p.velocity = vector_float3((arc4random_uniform(200) - 100) / 200.0, 2.0, (arc4random_uniform(200) - 100) / 200.0);
+        p.life = 0;
+        p.maxLife = 1.0 + (arc4random_uniform(100) / 100.0) * 0.5;
+        p.size = 0.1 + (arc4random_uniform(100) / 100.0) * 0.1;
+        p.color = vector_float4(1.0, 0.8, 0.3, 0.8);
+        [_rewindParticles addObject:@(p)];
+    }
+}
+
+- (void)emitSlowParticles:(CFTimeInterval)deltaTime {
+    int count = 10 * deltaTime;
+    for (int i = 0; i < count; i++) {
+        SandParticle p;
+        float angle = arc4random_uniform(360) * M_PI / 180.0;
+        float radius = 2.0 + (arc4random_uniform(100) / 100.0) * 3.0;
+        p.position = vector_add(_prince.position, vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 20.0, sinf(angle) * radius));
+        p.velocity = vector_float3(0, 0.5, 0);
+        p.life = 0;
+        p.maxLife = 2.0;
+        p.size = 0.15 + (arc4random_uniform(100) / 100.0) * 0.1;
+        p.color = vector_float4(0.5, 0.7, 1.0, 0.5);
+        [_slowParticles addObject:@(p)];
+    }
+}
+
+- (void)updateBlastParticles:(CFTimeInterval)deltaTime {
+    if (_blastParticles.count == 0) {
+        // Initial blast
+        for (int i = 0; i < 100; i++) {
+            SandParticle p;
+            float angle = (M_PI * 2 / 100) * i;
+            float elevation = (arc4random_uniform(60) - 30) * M_PI / 180.0;
+            float speed = 15.0 + (arc4random_uniform(100) / 100.0) * 10.0;
+            p.position = _prince.position;
+            p.velocity = vector_float3(cosf(elevation) * cosf(angle) * speed, sinf(elevation) * speed, cosf(elevation) * sinf(angle) * speed);
+            p.life = 0;
+            p.maxLife = 1.5;
+            p.size = 0.2 + (arc4random_uniform(100) / 100.0) * 0.2;
+            p.color = vector_float4(1.0, 0.7, 0.2, 1.0);
+            [_blastParticles addObject:@(p)];
+        }
+    }
+    _blastActive = NO; // One frame burst
+}
+
+- (void)updateParticles:(NSMutableArray *)particles deltaTime:(CFTimeInterval)deltaTime {
+    for (int i = (int)particles.count - 1; i >= 0; i--) {
+        SandParticle *p = (SandParticle *)[particles[i] valuePtr];
+        p->life += deltaTime;
+        p->position = vector_add(p->position, vector_multiply(p->velocity, deltaTime));
+        p->velocity.y += -5.0 * deltaTime; // Gravity
+
+        if (p->life >= p->maxLife) {
+            [particles removeObjectAtIndex:i];
+        }
+    }
+}
+
+- (void)uploadParticles {
+    NSUInteger total = _rewindParticles.count + _slowParticles.count + _blastParticles.count;
+    if (total == 0) return;
+
+    SandParticle *data = malloc(sizeof(SandParticle) * total);
+    NSUInteger idx = 0;
+
+    for (NSValue *val in _rewindParticles) {
+        data[idx++] = *(SandParticle *)[val valuePtr];
+    }
+    for (NSValue *val in _slowParticles) {
+        data[idx++] = *(SandParticle *)[val valuePtr];
+    }
+    for (NSValue *val in _blastParticles) {
+        data[idx++] = *(SandParticle *)[val valuePtr];
+    }
+
+    if (_particleBuffer) [_particleBuffer release];
+    _particleBuffer = [_renderer.device newBufferWithBytes:data length:total * sizeof(SandParticle) options:MTLResourceStorageModeShared];
+
+    free(data);
+}
+
+- (void)renderRewindEffect:(id<MTLRenderCommandEncoder>)encoder uniforms:(Uniforms)uniforms {
+    if (_rewindParticles.count == 0) return;
+
+    [encoder setRenderPipelineState:_particlePipeline];
+    [encoder setVertexBuffer:_particleBuffer offset:0 atIndex:0];
+    [encoder setFragmentTexture:_sandTexture atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypePoint vertexStart:0 vertexCount:_rewindParticles.count];
+}
+
+- (void)renderSlowEffect:(id<MTLRenderCommandEncoder>)encoder uniforms:(Uniforms)uniforms {
+    if (_slowParticles.count == 0) return;
+
+    [encoder setRenderPipelineState:_particlePipeline];
+    [encoder setVertexBuffer:_particleBuffer offset:_rewindParticles.count * sizeof(SandParticle) atIndex:0];
+    [encoder setFragmentTexture:_sandTexture atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypePoint vertexStart:0 vertexCount:_slowParticles.count];
+}
+
+- (void)renderEyeEffect:(id<MTLRenderCommandEncoder>)encoder uniforms:(Uniforms)uniforms {
+    // Eye effect is a full-screen post-process
+    // Would render a full-screen quad with eye shader
+}
+
+- (void)renderBlastEffect:(id<MTLRenderCommandEncoder>)encoder uniforms:(Uniforms)uniforms {
+    if (_blastParticles.count == 0) return;
+
+    [encoder setRenderPipelineState:_particlePipeline];
+    [encoder setVertexBuffer:_particleBuffer offset:(_rewindParticles.count + _slowParticles.count) * sizeof(SandParticle) atIndex:0];
+    [encoder setFragmentTexture:_sandTexture atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypePoint vertexStart:0 vertexCount:_blastParticles.count];
+}
+
+- (BOOL)activatePower:(SandPowerType)power {
+    switch (power) {
+        case SandPowerRewind:
+            if (_prince.sandPower >= 10 && !_rewindActive) {
+                _rewindActive = YES;
+                _rewindTimeRemaining = 5.0;
+                _prince.sandPower -= 10;
+                return YES;
+            }
+            break;
+        case SandPowerSlow:
+            if (_prince.sandPower >= 15 && !_slowActive) {
+                _slowActive = YES;
+                _slowTimeRemaining = 4.0;
+                _prince.sandPower -= 15;
+                return YES;
+            }
+            break;
+        case SandPowerEye:
+            if (_prince.sandPower >= 20 && !_eyeActive) {
+                _eyeActive = YES;
+                _eyeTimeRemaining = 6.0;
+                _prince.sandPower -= 20;
+                return YES;
+            }
+            break;
+        case SandPowerBlast:
+            if (_prince.sandPower >= 30 && _blastCooldown <= 0) {
+                _blastActive = YES;
+                _blastCooldown = 10.0;
+                _prince.sandPower -= 30;
+                return YES;
+            }
+            break;
+        case SandPowerShield:
+            if (_prince.sandPower >= 25 && !_shieldActive) {
+                _shieldActive = YES;
+                _shieldTimeRemaining = 3.0;
+                _prince.sandPower -= 25;
+                return YES;
+            }
+            break;
+        case SandPowerWave:
+            if (_prince.sandPower >= 20) {
+                // Instant wave attack
+                _prince.sandPower -= 20;
+                return YES;
+            }
+            break;
+    }
+    return NO;
+}
+
+- (void)deactivatePower:(SandPowerType)power {
+    switch (power) {
+        case SandPowerRewind: _rewindActive = NO; break;
+        case SandPowerSlow: _slowActive = NO; break;
+        case SandPowerEye: _eyeActive = NO; break;
+        case SandPowerShield: _shieldActive = NO; break;
+        default: break;
+    }
+}
+
+- (BOOL)isPowerActive:(SandPowerType)power {
+    switch (power) {
+        case SandPowerRewind: return _rewindActive;
+        case SandPowerSlow: return _slowActive;
+        case SandPowerEye: return _eyeActive;
+        case SandPowerBlast: return _blastActive;
+        case SandPowerShield: return _shieldActive;
+        default: return NO;
+    }
+}
+
+- (float)getPowerCost:(SandPowerType)power {
+    switch (power) {
+        case SandPowerRewind: return 10;
+        case SandPowerSlow: return 15;
+        case SandPowerEye: return 20;
+        case SandPowerBlast: return 30;
+        case SandPowerShield: return 25;
+        case SandPowerWave: return 20;
+    }
+    return 0;
+}
+
+- (void)addSandTank {
+    _prince.sandTanks = MIN(_prince.maxSandTanks, _prince.sandTanks + 1);
+    _prince.sandPower = 100.0;
+}
+
+@end

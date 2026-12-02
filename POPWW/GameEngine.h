@@ -4,19 +4,29 @@
 
 @class MetalRenderer;
 @class InputManager;
+@class Prince;
+@class Enemy;
+@class Level;
+@class SandPowers;
+@class AudioEngine;
 
 typedef enum {
     GameStateMainMenu = 0,
     GameStatePlaying,
     GameStatePaused,
     GameStateLoading,
-    GameStateCutscene
+    GameStateCutscene,
+    GameStateGameOver
 } GameState;
 
 @interface GameEngine : NSObject
 
 @property (readonly, nonatomic) GameState currentState;
 @property (readonly, nonatomic) CFTimeInterval gameTime;
+@property (readonly, nonatomic) Prince *prince;
+@property (readonly, nonatomic) Level *currentLevel;
+@property (readonly, nonatomic) SandPowers *sandPowers;
+@property (readonly, nonatomic) AudioEngine *audioEngine;
 
 - (instancetype)initWithRenderer:(MetalRenderer *)renderer;
 - (void)loadAssets;
@@ -29,5 +39,8 @@ typedef enum {
 - (void)saveState;
 - (void)restoreState;
 - (void)changeState:(GameState)newState;
+- (void)loadLevel:(int)levelIndex;
+- (void)nextLevel;
+- (void)restartLevel;
 
 @end

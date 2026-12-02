@@ -249,3 +249,142 @@ vertex VertexOut vertex_skinned(SkinnedVertex in [[stage_in]],
 
     return out;
 }
+
+// ============================================================================
+// PARTICLE SHADERS (Sand effects)
+// ============================================================================
+
+struct ParticleVertex {
+    float3 position [[attribute(0)]];
+    float size [[attribute(1)]];
+    float4 color [[attribute(2)]];
+};
+
+struct ParticleOut {
+    float4 position [[position]];
+    float size [[point_size]];
+    float4 color;
+    float2 texCoord;
+};
+
+vertex ParticleOut vertex_particle(ParticleVertex in [[stage_in]],
+                                   constant Uniforms &uniforms [[buffer(1)]]) {
+    ParticleOut out;
+
+    // Transform to world space
+    float4 worldPos = uniforms.modelView * float4(in.position, 1.0);
+    out.position = uniforms.modelViewProjection * float4(in.position, 1.0);
+
+    // Point size based on distance and particle size
+    float dist = length(worldPos.xyz);
+    out.size = in.size * (500.0 / max(dist, 1.0));
+
+    out.color = in.color;
+    out.texCoord = float2(0.5, 0.5); // Center of point sprite
+
+    return out;
+}
+
+fragment float4 fragment_particle(ParticleOut in [[stage_in]],
+                                  texture2d<float> baseTexture [[texture(0)]],
+                                  sampler baseSampler [[sampler(0)]]) {
+    // Circular point sprite
+    float2 uv = in.texCoord * 2.0 - 1.0;
+    float dist = length(uv);
+    if (dist > 1.0) discard;
+
+    float4 texColor = baseTexture.sample(baseSampler, in.texCoord);
+    float alpha = (1.0 - dist) * in.color.a * texColor.a;
+
+    // Additive blending for sand particles
+    return float4(in.color.rgb * alpha, alpha);
+}
+
+// ============================================================================
+// POST-PROCESS: SAND REWIND EFFECT
+// ============================================================================
+
+fragment float4 fragment_rewind_post(VertexOut in [[stage_in]],
+                                     texture2d<float> sceneTexture [[texture(0)]],
+                                     sampler sceneSampler [[sampler(0)]],
+                                     constant Uniforms &uniforms [[buffer(1)]]) {
+    float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
+
+    // Chromatic aberration
+    float2 uv = in.texCoord;
+    float strength = 0.01 * sin(uniforms.time * 10.0);
+    float4 r = sceneTexture.sample(sceneSampler, uv + float2(strength, 0));
+    float4 g = sceneTexture.sample(sceneSampler, uv);
+    float4 b = sceneTexture.sample(sceneSampler, uv - float2(strength, 0));
+
+    color.r = r.r;
+    color.g = g.g;
+    color.b = b.b;
+
+    // Desaturate slightly
+    float gray = dot(color.rgb, float3(0.299, 0.587, 0.114));
+    color.rgb = mix(color.rgb, float3(gray), 0.3);
+
+    // Vignette
+    float vignette = 1.0 - length(uv - 0.5) * 1.5;
+    color.rgb *= vignette;
+
+    return color;
+}
+
+// ============================================================================
+// POST-PROCESS: SLOW MOTION EFFECT
+// ============================================================================
+
+fragment float4 fragment_slow_post(VertexOut in [[stage_in]],
+                                   texture2d<float> sceneTexture [[texture(0)]],
+                                   sampler sceneSampler [[sampler(0)]],
+                                   constant Uniforms &uniforms [[buffer(1)]]) {
+    float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
+
+    // Blue tint
+    color.rgb *= float3(0.8, 0.9, 1.2);
+
+    // Radial blur towards center
+    float2 uv = in.texCoord;
+    float2 center = float2(0.5, 0.5);
+    float2 dir = uv - center;
+    float dist = length(dir);
+
+    if (dist > 0.1) {
+        float blurAmount = dist * 0.02;
+        float4 blurred = color;
+        for (int i = 1; i <= 4; i++) {
+            float2 offset = dir * blurAmount * float(i) * 0.25;
+            blurred += sceneTexture.sample(sceneSampler, uv - offset);
+        }
+        color = blurred / 5.0;
+    }
+
+    return color;
+}
+
+// ============================================================================
+// POST-PROCESS: EYE OF THE STORM (REVEAL)
+// ============================================================================
+
+fragment float4 fragment_eye_post(VertexOut in [[stage_in]],
+                                  texture2d<float> sceneTexture [[texture(0)]],
+                                  texture2d<float> depthTexture [[texture(1)]],
+                                  sampler sceneSampler [[sampler(0)]],
+                                  sampler depthSampler [[sampler(1)]],
+                                  constant Uniforms &uniforms [[buffer(1)]]) {
+    float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
+    float depth = depthTexture.sample(depthSampler, in.texCoord).r;
+
+    // Highlight interactive objects (based on depth/normal edges)
+    // Gold glow effect
+    float glow = sin(uniforms.time * 5.0 + in.worldPos.x * 10.0) * 0.5 + 0.5;
+    color.rgb += float3(1.0, 0.8, 0.2) * glow * 0.3;
+
+    // Pulse effect
+    float pulse = sin(uniforms.time * 3.0) * 0.5 + 0.5;
+    color.rgb *= 1.0 + pulse * 0.2;
+
+    return color;
+}
