@@ -53,9 +53,15 @@ jobs:
       - name: Configure automatic signing (Free Apple ID)
         run: |
           # For free Apple ID, we use automatic signing with development team
-          # The DEVELOPMENT_TEAM must be set as a repository secret or environment variable
-          # If not set, Xcode will use the first available team
+          # The DEVELOPMENT_TEAM must be set as a repository secret
+          if [ -z "${{ secrets.DEVELOPMENT_TEAM }}" ]; then
+            echo "ERROR: DEVELOPMENT_TEAM secret not set!"
+            echo "Get your Team ID from https://developer.apple.com/account (Membership section)"
+            echo "Add it as DEVELOPMENT_TEAM secret at: https://github.com/${{ github.repository }}/settings/secrets/actions"
+            exit 1
+          fi
           echo "Using automatic signing for bundle ID: ${{ env.BUNDLE_ID }}"
+          echo "DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}"
 
       - name: Build with xcodebuild (automatic signing)
         env:
