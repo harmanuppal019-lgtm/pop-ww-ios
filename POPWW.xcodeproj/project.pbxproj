@@ -49,7 +49,7 @@
 		B1000024 /* POPWW.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = POPWW.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000030 /* Prince.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Prince.mm; sourceTree = "<group>"; };
 		B1000032 /* Level.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Level.mm; sourceTree = "<group>"; };
-		B1000034 /* SandPowers.mm */ = {isa = PBXBuildFile; fileRef = B1000034 /* SandPowers.mm */; };
+		B1000034 /* SandPowers.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/SandPowers.mm; sourceTree = "<group>"; };
 		B1000036 /* Enemy.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Enemy.mm; sourceTree = "<group>"; };
 		B1000038 /* MathUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = POPWW/MathUtils.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
