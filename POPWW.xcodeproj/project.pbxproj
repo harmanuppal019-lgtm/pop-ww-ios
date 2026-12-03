@@ -23,10 +23,10 @@
 		B1000044 /* Shaders_Environment.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000043 /* Shaders_Environment.metal */; };
 		B1000046 /* Shaders_PostProcess.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000045 /* Shaders_PostProcess.metal */; };
 		B1000048 /* Shaders_Skinned.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000047 /* Shaders_Skinned.metal */; };
-		B1000031 /* Prince.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000030 /* Prince.mm */; };
-		B1000033 /* Level.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000032 /* Level.mm */; };
-		B1000035 /* SandPowers.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000034 /* SandPowers.mm */; };
-		B1000037 /* Enemy.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000036 /* Enemy.mm */; };
+		B1000060 /* Prince.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000059 /* Prince.mm */; };
+		B1000062 /* Level.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000061 /* Level.mm */; };
+		B1000064 /* SandPowers.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000063 /* SandPowers.mm */; };
+		B1000066 /* Enemy.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000065 /* Enemy.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -47,11 +47,11 @@
 		B1000045 /* Shaders_PostProcess.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders_PostProcess.metal; sourceTree = "<group>"; };
 		B1000047 /* Shaders_Skinned.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders_Skinned.metal; sourceTree = "<group>"; };
 		B1000024 /* POPWW.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = POPWW.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B1000030 /* Prince.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Prince.mm; sourceTree = "<group>"; };
-		B1000032 /* Level.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Level.mm; sourceTree = "<group>"; };
-		B1000034 /* SandPowers.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/SandPowers.mm; sourceTree = "<group>"; };
-		B1000036 /* Enemy.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Enemy.mm; sourceTree = "<group>"; };
-		B1000038 /* MathUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = POPWW/MathUtils.h; sourceTree = "<group>"; };
+		B1000059 /* Prince.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Prince.mm; sourceTree = "<group>"; };
+		B1000061 /* Level.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Level.mm; sourceTree = "<group>"; };
+		B1000063 /* SandPowers.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/SandPowers.mm; sourceTree = "<group>"; };
+		B1000065 /* Enemy.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Enemy.mm; sourceTree = "<group>"; };
+		B1000067 /* MathUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = POPWW/MathUtils.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -69,10 +69,10 @@
 			isa = PBXGroup;
 			children = (
 				B1000027 /* Supporting Files */,
-				B1000030 /* Engine */,
-				B1000036 /* Game */,
-				B1000040 /* Platform */,
-				B1000044 /* Resources */,
+				B1000068 /* Engine */,
+				B1000072 /* Game */,
+				B1000073 /* Platform */,
+				B1000074 /* Resources */,
 			);
 			path = POPWW;
 			sourceTree = "<group>";
@@ -90,7 +90,7 @@
 			name = "Supporting Files";
 			sourceTree = "<group>";
 		};
-		B1000030 /* Engine */ = {
+		B1000068 /* Engine */ = {
 			isa = PBXGroup;
 			children = (
 				B1000014 /* MetalRenderer.mm */,
@@ -103,37 +103,37 @@
 				B1000043 /* Shaders_Environment.metal */,
 				B1000045 /* Shaders_PostProcess.metal */,
 				B1000047 /* Shaders_Skinned.metal */,
-				B1000030 /* Prince.mm */,
-				B1000032 /* Level.mm */,
-				B1000034 /* SandPowers.mm */,
-				B1000036 /* Enemy.mm */,
-				B1000038 /* MathUtils.h */,
+				B1000059 /* Prince.mm */,
+				B1000061 /* Level.mm */,
+				B1000063 /* SandPowers.mm */,
+				B1000065 /* Enemy.mm */,
+				B1000067 /* MathUtils.h */,
 			);
 			name = "Engine";
 			sourceTree = "<group>";
 		};
-		B1000036 /* Game */ = {
+		B1000072 /* Game */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			name = "Game";
 			sourceTree = "<group>";
 		};
-		B1000040 /* Platform */ = {
+		B1000073 /* Platform */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			name = "Platform";
 			sourceTree = "<group>";
 		};
-		B1000044 /* Resources */ = {
+		B1000074 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			name = "Resources";
 			sourceTree = "<group>";
 		};
-		B1000045 /* Products */ = {
+		B1000075 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				B1000024 /* POPWW.app */,
@@ -144,12 +144,12 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		B1000046 /* POPWW */ = {
+		B1000076 /* POPWW */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B1000049 /* Build configuration list for POPWW */;
+			buildConfigurationList = B1000079 /* Build configuration list for POPWW */;
 			buildPhases = (
-				B1000047 /* Sources */,
-				B1000048 /* Resources */,
+				B1000077 /* Sources */,
+				B1000078 /* Resources */,
 				B1000025 /* Frameworks */,
 			);
 			buildRules = (
@@ -164,36 +164,36 @@
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		B1000050 /* Project object */ = {
+		B1000080 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
-					B1000046 = {
+					B1000076 = {
 						CreatedOnToolsVersion = 15.0;
 						DevelopmentTeam = "";
 					};
 				};
 			};
-			buildConfigurationList = B1000053 /* Build configuration list for Project */;
+			buildConfigurationList = B1000083 /* Build configuration list for Project */;
 			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = B1000051 /* POPWW */;
-			productRefGroup = B1000045 /* Products */;
+			mainGroup = B1000026 /* POPWW */;
+			productRefGroup = B1000075 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				B1000046 /* POPWW */,
+				B1000076 /* POPWW */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		B1000048 /* Resources */ = {
+		B1000078 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -205,7 +205,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		B1000047 /* Sources */ = {
+		B1000077 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -222,17 +222,17 @@
 				B1000044 /* Shaders_Environment.metal in Sources */,
 				B1000046 /* Shaders_PostProcess.metal in Sources */,
 				B1000048 /* Shaders_Skinned.metal in Sources */,
-				B1000031 /* Prince.mm in Sources */,
-				B1000033 /* Level.mm in Sources */,
-				B1000035 /* SandPowers.mm in Sources */,
-				B1000037 /* Enemy.mm in Sources */,
+				B1000060 /* Prince.mm in Sources */,
+				B1000062 /* Level.mm in Sources */,
+				B1000064 /* SandPowers.mm in Sources */,
+				B1000066 /* Enemy.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		B1000054 /* Debug */ = {
+		B1000084 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -294,7 +294,7 @@
 			};
 			name = Debug;
 		};
-		B1000055 /* Release */ = {
+		B1000085 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -355,14 +355,15 @@
 			};
 			name = Release;
 		};
-		B1000056 /* Debug */ = {
+		B1000086 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = POPWW/POPWW.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = NO;
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = POPWW/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -371,20 +372,20 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.harman.pop-ww-ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = popww;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		B1000057 /* Release */ = {
+		B1000087 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = POPWW/POPWW.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = NO;
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = POPWW/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -393,7 +394,6 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.harman.pop-ww-ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = popww;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -402,20 +402,20 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		B1000049 /* Build configuration list for POPWW */ = {
+		B1000079 /* Build configuration list for POPWW */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				B1000056 /* Debug */,
-				B1000057 /* Release */,
+				B1000086 /* Debug */,
+				B1000087 /* Release */,
 			);
 			defaultConfigurationName = Release;
 			defaultConfigurationIsVisible = 0;
 		};
-		B1000053 /* Build configuration list for Project */ = {
+		B1000083 /* Build configuration list for Project */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				B1000054 /* Debug */,
-				B1000055 /* Release */,
+				B1000084 /* Debug */,
+				B1000085 /* Release */,
 			);
 			defaultConfigurationName = Release;
 			defaultConfigurationIsVisible = 0;
@@ -423,5 +423,5 @@
 /* End XCConfigurationList section */
 
 	};
-	rootObject = B1000050 /* Project object */;
+	rootObject = B1000080 /* Project object */;
 }
