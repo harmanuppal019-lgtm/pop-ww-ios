@@ -18,7 +18,11 @@
 		B1000017 /* AudioEngine.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000016 /* AudioEngine.mm */; };
 		B1000019 /* InputManager.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000018 /* InputManager.mm */; };
 		B1000021 /* AssetManager.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000020 /* AssetManager.mm */; };
-		B1000023 /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000022 /* Shaders.metal */; };
+		B1000040 /* Shaders_Basic.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000039 /* Shaders_Basic.metal */; };
+		B1000042 /* Shaders_Unlit.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000041 /* Shaders_Unlit.metal */; };
+		B1000044 /* Shaders_Environment.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000043 /* Shaders_Environment.metal */; };
+		B1000046 /* Shaders_PostProcess.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000045 /* Shaders_PostProcess.metal */; };
+		B1000048 /* Shaders_Skinned.metal in Sources */ = {isa = PBXBuildFile; fileRef = B1000047 /* Shaders_Skinned.metal */; };
 		B1000031 /* Prince.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000030 /* Prince.mm */; };
 		B1000033 /* Level.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000032 /* Level.mm */; };
 		B1000035 /* SandPowers.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000034 /* SandPowers.mm */; };
@@ -37,11 +41,15 @@
 		B1000016 /* AudioEngine.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/AudioEngine.mm; sourceTree = "<group>"; };
 		B1000018 /* InputManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/InputManager.mm; sourceTree = "<group>"; };
 		B1000020 /* AssetManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/AssetManager.mm; sourceTree = "<group>"; };
-		B1000022 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders.metal; sourceTree = "<group>"; };
+		B1000039 /* Shaders_Basic.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders_Basic.metal; sourceTree = "<group>"; };
+		B1000041 /* Shaders_Unlit.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders_Unlit.metal; sourceTree = "<group>"; };
+		B1000043 /* Shaders_Environment.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders_Environment.metal; sourceTree = "<group>"; };
+		B1000045 /* Shaders_PostProcess.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders_PostProcess.metal; sourceTree = "<group>"; };
+		B1000047 /* Shaders_Skinned.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = POPWW/Shaders_Skinned.metal; sourceTree = "<group>"; };
 		B1000024 /* POPWW.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = POPWW.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000030 /* Prince.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Prince.mm; sourceTree = "<group>"; };
 		B1000032 /* Level.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Level.mm; sourceTree = "<group>"; };
-		B1000034 /* SandPowers.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/SandPowers.mm; sourceTree = "<group>"; };
+		B1000034 /* SandPowers.mm */ = {isa = PBXBuildFile; fileRef = B1000034 /* SandPowers.mm */; };
 		B1000036 /* Enemy.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = POPWW/Enemy.mm; sourceTree = "<group>"; };
 		B1000038 /* MathUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = POPWW/MathUtils.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -90,7 +98,11 @@
 				B1000016 /* AudioEngine.mm */,
 				B1000018 /* InputManager.mm */,
 				B1000020 /* AssetManager.mm */,
-				B1000022 /* Shaders.metal */,
+				B1000039 /* Shaders_Basic.metal */,
+				B1000041 /* Shaders_Unlit.metal */,
+				B1000043 /* Shaders_Environment.metal */,
+				B1000045 /* Shaders_PostProcess.metal */,
+				B1000047 /* Shaders_Skinned.metal */,
 				B1000030 /* Prince.mm */,
 				B1000032 /* Level.mm */,
 				B1000034 /* SandPowers.mm */,
@@ -205,7 +217,11 @@
 				B1000017 /* AudioEngine.mm in Sources */,
 				B1000019 /* InputManager.mm in Sources */,
 				B1000021 /* AssetManager.mm in Sources */,
-				B1000023 /* Shaders.metal in Sources */,
+				B1000040 /* Shaders_Basic.metal in Sources */,
+				B1000042 /* Shaders_Unlit.metal in Sources */,
+				B1000044 /* Shaders_Environment.metal in Sources */,
+				B1000046 /* Shaders_PostProcess.metal in Sources */,
+				B1000048 /* Shaders_Skinned.metal in Sources */,
 				B1000031 /* Prince.mm in Sources */,
 				B1000033 /* Level.mm in Sources */,
 				B1000035 /* SandPowers.mm in Sources */,
