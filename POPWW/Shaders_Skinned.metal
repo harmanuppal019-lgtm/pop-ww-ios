@@ -113,7 +113,7 @@ fragment float4 fragment_particle(ParticleOut in [[stage_in]],
     // Circular point sprite
     float2 uv = in.texCoord * 2.0 - 1.0;
     float dist = length(uv);
-    if (dist > 1.0) discard;
+    if (dist > 1.0) discard_fragment();
 
     float4 texColor = baseTexture.sample(baseSampler, in.texCoord);
     float alpha = (1.0 - dist) * in.color.a * texColor.a;
