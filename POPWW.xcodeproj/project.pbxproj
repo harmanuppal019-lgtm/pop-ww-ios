@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		B1000001 /* POPWW.entitlements in Resources */ = {isa = PBXBuildFile; fileRef = B1000002 /* POPWW.entitlements */; };
 		B1000003 /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B1000004 /* Info.plist */; };
-		B1000005 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1000006 /* Assets.xcassets */; };
 		B1000007 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = B1000008 /* main.m */; };
 		B1000009 /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000010 /* AppDelegate.mm */; };
 		B1000011 /* ViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = B1000012 /* ViewController.mm */; };
@@ -32,7 +31,6 @@
 /* Begin PBXFileReference section */
 		B1000002 /* POPWW.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = POPWW.entitlements; sourceTree = "<group>"; };
 		B1000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		B1000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B1000008 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		B1000010 /* AppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppDelegate.mm; sourceTree = "<group>"; };
 		B1000012 /* ViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ViewController.mm; sourceTree = "<group>"; };
@@ -85,7 +83,6 @@
 				B1000012 /* ViewController.mm */,
 				B1000004 /* Info.plist */,
 				B1000002 /* POPWW.entitlements */,
-				B1000006 /* Assets.xcassets */,
 			);
 			name = "Supporting Files";
 			sourceTree = "<group>";
@@ -198,7 +195,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1000001 /* POPWW.entitlements in Resources */,
-				B1000005 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -358,8 +354,6 @@
 		B1000086 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = POPWW.entitlements;
 				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Automatic;
@@ -380,8 +374,6 @@
 		B1000087 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = POPWW.entitlements;
 				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Automatic;
