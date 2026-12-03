@@ -30,7 +30,7 @@ struct VertexOut {
 fragment float4 fragment_bloom_threshold(VertexOut in [[stage_in]],
                                           texture2d<float> sceneTexture [[texture(0)]],
                                           sampler sceneSampler [[sampler(0)]],
-                                          constant float threshold [[buffer(1)]]) {
+                                          float threshold [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
     float brightness = dot(color.rgb, float3(0.2126, 0.7152, 0.0722));
     return (brightness > threshold) ? color : float4(0);
@@ -40,7 +40,7 @@ fragment float4 fragment_bloom_threshold(VertexOut in [[stage_in]],
 fragment float4 fragment_blur_h(VertexOut in [[stage_in]],
                                 texture2d<float> sceneTexture [[texture(0)]],
                                 sampler sceneSampler [[sampler(0)]],
-                                constant float2 texelSize [[buffer(1)]]) {
+                                float2 texelSize [[buffer(1)]]) {
     float4 color = 0;
     float weights[5] = {0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216};
 
@@ -57,7 +57,7 @@ fragment float4 fragment_blur_h(VertexOut in [[stage_in]],
 fragment float4 fragment_blur_v(VertexOut in [[stage_in]],
                                 texture2d<float> sceneTexture [[texture(0)]],
                                 sampler sceneSampler [[sampler(0)]],
-                                constant float2 texelSize [[buffer(1)]]) {
+                                float2 texelSize [[buffer(1)]]) {
     float4 color = 0;
     float weights[5] = {0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216};
 
@@ -76,7 +76,7 @@ fragment float4 fragment_bloom_combine(VertexOut in [[stage_in]],
                                         texture2d<float> bloomTexture [[texture(1)]],
                                         sampler sceneSampler [[sampler(0)]],
                                         sampler bloomSampler [[sampler(1)]],
-                                        constant float intensity [[buffer(1)]]) {
+                                        float intensity [[buffer(1)]]) {
     float4 scene = sceneTexture.sample(sceneSampler, in.texCoord);
     float4 bloom = bloomTexture.sample(bloomSampler, in.texCoord);
     return scene + bloom * intensity;
@@ -86,7 +86,7 @@ fragment float4 fragment_bloom_combine(VertexOut in [[stage_in]],
 fragment float4 fragment_rewind_post(VertexOut in [[stage_in]],
                                      texture2d<float> sceneTexture [[texture(0)]],
                                      sampler sceneSampler [[sampler(0)]],
-                                     constant Uniforms &uniforms [[buffer(1)]]) {
+                                     Uniforms &uniforms [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
 
     // Chromatic aberration
@@ -115,7 +115,7 @@ fragment float4 fragment_rewind_post(VertexOut in [[stage_in]],
 fragment float4 fragment_slow_post(VertexOut in [[stage_in]],
                                    texture2d<float> sceneTexture [[texture(0)]],
                                    sampler sceneSampler [[sampler(0)]],
-                                   constant Uniforms &uniforms [[buffer(1)]]) {
+                                   Uniforms &uniforms [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
 
     // Blue tint
@@ -146,7 +146,7 @@ fragment float4 fragment_eye_post(VertexOut in [[stage_in]],
                                   texture2d<float> depthTexture [[texture(1)]],
                                   sampler sceneSampler [[sampler(0)]],
                                   sampler depthSampler [[sampler(1)]],
-                                  constant Uniforms &uniforms [[buffer(1)]]) {
+                                  Uniforms &uniforms [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
     float depth = depthTexture.sample(depthSampler, in.texCoord).r;
 
