@@ -26,27 +26,32 @@ struct VertexOut {
     float3 worldPos;
 };
 
+// Buffer structs for fragment shader parameters
+struct BloomThresholdParams { float threshold; };
+struct BlurParams { float2 texelSize; };
+struct BloomCombineParams { float intensity; };
+
 // Post-process: Bloom threshold
 fragment float4 fragment_bloom_threshold(VertexOut in [[stage_in]],
                                           texture2d<float> sceneTexture [[texture(0)]],
                                           sampler sceneSampler [[sampler(0)]],
-                                          float threshold [[buffer(1)]]) {
+                                          constant BloomThresholdParams &params [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
     float brightness = dot(color.rgb, float3(0.2126, 0.7152, 0.0722));
-    return (brightness > threshold) ? color : float4(0);
+    return (brightness > params.threshold) ? color : float4(0);
 }
 
 // Post-process: Gaussian blur (horizontal)
 fragment float4 fragment_blur_h(VertexOut in [[stage_in]],
                                 texture2d<float> sceneTexture [[texture(0)]],
                                 sampler sceneSampler [[sampler(0)]],
-                                float2 texelSize [[buffer(1)]]) {
+                                constant BlurParams &params [[buffer(1)]]) {
     float4 color = 0;
     float weights[5] = {0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216};
 
     color += sceneTexture.sample(sceneSampler, in.texCoord) * weights[0];
     for (int i = 1; i < 5; i++) {
-        float offset = float(i) * texelSize.x;
+        float offset = float(i) * params.texelSize.x;
         color += sceneTexture.sample(sceneSampler, in.texCoord + float2(offset, 0)) * weights[i];
         color += sceneTexture.sample(sceneSampler, in.texCoord - float2(offset, 0)) * weights[i];
     }
@@ -57,13 +62,13 @@ fragment float4 fragment_blur_h(VertexOut in [[stage_in]],
 fragment float4 fragment_blur_v(VertexOut in [[stage_in]],
                                 texture2d<float> sceneTexture [[texture(0)]],
                                 sampler sceneSampler [[sampler(0)]],
-                                float2 texelSize [[buffer(1)]]) {
+                                constant BlurParams &params [[buffer(1)]]) {
     float4 color = 0;
     float weights[5] = {0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216};
 
     color += sceneTexture.sample(sceneSampler, in.texCoord) * weights[0];
     for (int i = 1; i < 5; i++) {
-        float offset = float(i) * texelSize.y;
+        float offset = float(i) * params.texelSize.y;
         color += sceneTexture.sample(sceneSampler, in.texCoord + float2(0, offset)) * weights[i];
         color += sceneTexture.sample(sceneSampler, in.texCoord - float2(0, offset)) * weights[i];
     }
@@ -76,17 +81,17 @@ fragment float4 fragment_bloom_combine(VertexOut in [[stage_in]],
                                         texture2d<float> bloomTexture [[texture(1)]],
                                         sampler sceneSampler [[sampler(0)]],
                                         sampler bloomSampler [[sampler(1)]],
-                                        float intensity [[buffer(1)]]) {
+                                        constant BloomCombineParams &params [[buffer(1)]]) {
     float4 scene = sceneTexture.sample(sceneSampler, in.texCoord);
     float4 bloom = bloomTexture.sample(bloomSampler, in.texCoord);
-    return scene + bloom * intensity;
+    return scene + bloom * params.intensity;
 }
 
 // Post-process: Sand Rewind Effect
 fragment float4 fragment_rewind_post(VertexOut in [[stage_in]],
                                      texture2d<float> sceneTexture [[texture(0)]],
                                      sampler sceneSampler [[sampler(0)]],
-                                     Uniforms &uniforms [[buffer(1)]]) {
+                                     constant Uniforms &uniforms [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
 
     // Chromatic aberration
@@ -115,7 +120,7 @@ fragment float4 fragment_rewind_post(VertexOut in [[stage_in]],
 fragment float4 fragment_slow_post(VertexOut in [[stage_in]],
                                    texture2d<float> sceneTexture [[texture(0)]],
                                    sampler sceneSampler [[sampler(0)]],
-                                   Uniforms &uniforms [[buffer(1)]]) {
+                                   constant Uniforms &uniforms [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
 
     // Blue tint
@@ -146,7 +151,7 @@ fragment float4 fragment_eye_post(VertexOut in [[stage_in]],
                                   texture2d<float> depthTexture [[texture(1)]],
                                   sampler sceneSampler [[sampler(0)]],
                                   sampler depthSampler [[sampler(1)]],
-                                  Uniforms &uniforms [[buffer(1)]]) {
+                                  constant Uniforms &uniforms [[buffer(1)]]) {
     float4 color = sceneTexture.sample(sceneSampler, in.texCoord);
     float depth = depthTexture.sample(depthSampler, in.texCoord).r;
 
