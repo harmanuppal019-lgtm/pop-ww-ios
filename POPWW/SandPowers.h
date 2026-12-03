@@ -5,6 +5,15 @@
 @class MetalRenderer;
 @class Prince;
 
+// Uniforms struct matching Metal shader definition
+typedef struct {
+    matrix_float4x4 modelViewProjection;
+    matrix_float4x4 modelView;
+    matrix_float3x3 normalMatrix;
+    vector_float4 color;
+    float time;
+} Uniforms;
+
 typedef enum {
     SandPowerRewind = 0,    // Rewind time (L1/R1)
     SandPowerSlow,          // Slow time (L2)
