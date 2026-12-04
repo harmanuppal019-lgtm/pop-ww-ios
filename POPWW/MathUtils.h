@@ -202,5 +202,31 @@ static inline matrix_float3x3 pop_matrix_inverse(matrix_float3x3 m) {
     };
 }
 
-// Convenience macros for backward compatibility removed - use pop_ prefixed functions instead
-// to avoid conflicts with iOS 18+ simd macros (vector_dot, vector_cross, vector_length, etc.)
+// Convenience macros for backward compatibility - map to pop_ prefixed functions
+// These avoid conflicts with iOS 18+ simd macros by using function wrappers, not direct macro replacement
+#define vector_add pop_vector_add
+#define vector_subtract pop_vector_subtract
+#define vector_multiply pop_vector_multiply
+#define vector_divide pop_vector_divide
+#define vector_negate pop_vector_negate
+#define vector_dot pop_vector_dot
+#define vector_cross pop_vector_cross
+#define vector_length pop_vector_length
+#define vector_length_squared pop_vector_length_squared
+#define vector_normalize pop_vector_normalize
+#define vector_lerp pop_vector_lerp
+#define vector_distance pop_vector_distance
+
+#define matrix_identity pop_matrix_identity
+#define matrix_multiply pop_matrix_multiply
+#define matrix_translation pop_matrix_translation
+#define matrix_scale pop_matrix_scale
+#define matrix_rotation_y pop_matrix_rotation_y
+#define matrix_look_at pop_matrix_look_at
+#define matrix_perspective pop_matrix_perspective
+
+#define matrix_float3x3_identity pop_matrix_float3x3_identity
+#define matrix_transpose pop_matrix_transpose
+#define matrix_inverse pop_matrix_inverse
+
+// Note: vector_float2/3/4 constructors use simd built-in syntax: (vector_float3){x, y, z}

@@ -348,8 +348,8 @@ typedef struct {
     _data.velocity.z += (targetVelocity.z - _data.velocity.z) * accelRate * deltaTime;
 
     // Update facing direction when moving
-    if (vector_length_squared(vector_float2(inputDir.x, inputDir.z)) > 0.01) {
-        _data.facing = vector_normalize(vector_float3(inputDir.x, 0, inputDir.z));
+    if (vector_length_squared((vector_float2){inputDir.x, inputDir.z}) > 0.01) {
+        _data.facing = vector_normalize((vector_float3){inputDir.x, 0, inputDir.z});
     }
 
     // Apply gravity
@@ -554,7 +554,7 @@ typedef struct {
 
 - (matrix_float4x4)getTransformMatrix {
     matrix_float4x4 transform = matrix_identity;
-    transform.columns[3] = vector_float4(_data.position.x, _data.position.y, _data.position.z, 1);
+    transform.columns[3] = (vector_float4){_data.position.x, _data.position.y, _data.position.z, 1};
 
     // Rotation to face direction
     float angle = atan2f(_data.facing.x, _data.facing.z);
