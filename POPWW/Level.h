@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 #import <simd/simd.h>
+#import "MetalRenderer.h"
 
 @class MetalRenderer;
 @class Prince;

@@ -21,6 +21,35 @@ typedef struct {
     NSUInteger meshCount;
 } LevelGeometry;
 
+// C-style dynamic array for LevelMesh (C structs can't be used with NSMutableArray)
+typedef struct {
+    LevelMesh *meshes;
+    NSUInteger count;
+    NSUInteger capacity;
+} MeshArray;
+
+static inline void meshArrayInit(MeshArray *array) {
+    array->meshes = NULL;
+    array->count = 0;
+    array->capacity = 0;
+}
+
+static inline void meshArrayAdd(MeshArray *array, LevelMesh mesh) {
+    if (array->count >= array->capacity) {
+        NSUInteger newCapacity = array->capacity == 0 ? 16 : array->capacity * 2;
+        array->meshes = (LevelMesh *)realloc(array->meshes, newCapacity * sizeof(LevelMesh));
+        array->capacity = newCapacity;
+    }
+    array->meshes[array->count++] = mesh;
+}
+
+static inline void meshArrayFree(MeshArray *array) {
+    free(array->meshes);
+    array->meshes = NULL;
+    array->count = 0;
+    array->capacity = 0;
+}
+
 @interface Level ()
 
 @property (nonatomic) LevelType type;
@@ -49,43 +78,43 @@ typedef struct {
         switch (type) {
             case LevelTypePalace:
                 _name = @"Palace Gates";
-                _playerStartPosition = vector_float3(0, 1, 0);
-                _playerStartFacing = vector_float3(0, 0, -1);
+                _playerStartPosition = (vector_float3){0, 1, 0};
+                _playerStartFacing = (vector_float3){0, 0, -1};
                 break;
             case LevelTypePrison:
                 _name = @"The Prison";
-                _playerStartPosition = vector_float3(0, 1, -50);
-                _playerStartFacing = vector_float3(0, 0, 1);
+                _playerStartPosition = (vector_float3){0, 1, -50};
+                _playerStartFacing = (vector_float3){0, 0, 1};
                 break;
             case LevelTypeGardens:
                 _name = @"Hanging Gardens";
-                _playerStartPosition = vector_float3(0, 1, 0);
-                _playerStartFacing = vector_float3(0, 0, -1);
+                _playerStartPosition = (vector_float3){0, 1, 0};
+                _playerStartFacing = (vector_float3){0, 0, -1};
                 break;
             case LevelTypeBathhouse:
                 _name = @"Bathhouse";
-                _playerStartPosition = vector_float3(0, 1, 0);
-                _playerStartFacing = vector_float3(0, 0, -1);
+                _playerStartPosition = (vector_float3){0, 1, 0};
+                _playerStartFacing = (vector_float3){0, 0, -1};
                 break;
             case LevelTypeTower:
                 _name = @"Clockwork Tower";
-                _playerStartPosition = vector_float3(0, 10, 0);
-                _playerStartFacing = vector_float3(0, 0, -1);
+                _playerStartPosition = (vector_float3){0, 10, 0};
+                _playerStartFacing = (vector_float3){0, 0, -1};
                 break;
             case LevelTypeThroneRoom:
                 _name = @"Throne Room";
-                _playerStartPosition = vector_float3(0, 1, 0);
-                _playerStartFacing = vector_float3(0, 0, -1);
+                _playerStartPosition = (vector_float3){0, 1, 0};
+                _playerStartFacing = (vector_float3){0, 0, -1};
                 break;
             case LevelTypeCatacombs:
                 _name = @"Catacombs";
-                _playerStartPosition = vector_float3(0, 1, 0);
-                _playerStartFacing = vector_float3(0, 0, -1);
+                _playerStartPosition = (vector_float3){0, 1, 0};
+                _playerStartFacing = (vector_float3){0, 0, -1};
                 break;
             case LevelTypeArena:
                 _name = @"Arena";
-                _playerStartPosition = vector_float3(0, 1, 0);
-                _playerStartFacing = vector_float3(0, 0, -1);
+                _playerStartPosition = (vector_float3){0, 1, 0};
+                _playerStartFacing = (vector_float3){0, 0, -1};
                 break;
         }
 
@@ -102,26 +131,28 @@ typedef struct {
     _geometry.meshes = NULL;
 
     // Create basic level structure
-    NSMutableArray<LevelMesh> *meshes = [NSMutableArray array];
+    MeshArray meshes;
+    meshArrayInit(&meshes);
 
     // Ground plane
-    LevelMesh ground = [self createPlane:vector_float3(0, 0, 0) size:vector_float2(200, 200) textureName:@"ground_diffuse"];
-    ground.boundsMin = vector_float3(-100, 0, -100);
-    ground.boundsMax = vector_float3(100, 0.1, 100);
-    [meshes addObject:@(ground)];
+    LevelMesh ground = [self createPlane:(vector_float3){0, 0, 0} size:(vector_float2){200, 200} textureName:@"ground_diffuse"];
+    ground.boundsMin = (vector_float3){-100, 0, -100};
+    ground.boundsMax = (vector_float3){100, 0.1, 100};
+    meshArrayAdd(&meshes, ground);
 
     // Walls based on level type
-    [self addWallsForType:meshes];
+    [self addWallsForType:&meshes];
 
     // Platforms, pillars, etc.
-    [self addPlatformsForType:meshes];
+    [self addPlatformsForType:&meshes];
 
     _geometry.meshCount = meshes.count;
     _geometry.meshes = malloc(sizeof(LevelMesh) * _geometry.meshCount);
     for (NSUInteger i = 0; i < _geometry.meshCount; i++) {
-        LevelMesh *mesh = (__bridge LevelMesh *)meshes[i];
-        _geometry.meshes[i] = *mesh;
+        _geometry.meshes[i] = meshes.meshes[i];
     }
+
+    meshArrayFree(&meshes);
 }
 
 - (LevelMesh)createPlane:(vector_float3)center size:(vector_float2)size textureName:(NSString *)textureName {
@@ -142,28 +173,28 @@ typedef struct {
     mesh.indexCount = 6;
     mesh.texture = [_renderer loadTextureNamed:textureName];
     mesh.transform = pop_matrix_identity();
-    mesh.boundsMin = vector_float3(center.x - hw, center.y, center.z - hh);
-    mesh.boundsMax = vector_float3(center.x + hw, center.y + 0.1, center.z + hh);
+    mesh.boundsMin = (vector_float3){center.x - hw, center.y, center.z - hh};
+    mesh.boundsMax = (vector_float3){center.x + hw, center.y + 0.1, center.z + hh};
 
     return mesh;
 }
 
-- (void)addWallsForType:(NSMutableArray *)meshes {
+- (void)addWallsForType:(MeshArray *)meshes {
     // Outer walls
-    LevelMesh wall1 = [self createWall:vector_float3(0, 10, -100) size:vector_float2(200, 20) textureName:@"wall_diffuse"];
-    LevelMesh wall2 = [self createWall:vector_float3(0, 10, 100) size:vector_float2(200, 20) textureName:@"wall_diffuse"];
-    LevelMesh wall3 = [self createWall:vector_float3(-100, 10, 0) size:vector_float2(20, 20) textureName:@"wall_diffuse"];
-    LevelMesh wall4 = [self createWall:vector_float3(100, 10, 0) size:vector_float2(20, 20) textureName:@"wall_diffuse"];
+    LevelMesh wall1 = [self createWall:(vector_float3){0, 10, -100} size:(vector_float2){200, 20} textureName:@"wall_diffuse"];
+    LevelMesh wall2 = [self createWall:(vector_float3){0, 10, 100} size:(vector_float2){200, 20} textureName:@"wall_diffuse"];
+    LevelMesh wall3 = [self createWall:(vector_float3){-100, 10, 0} size:(vector_float2){20, 20} textureName:@"wall_diffuse"];
+    LevelMesh wall4 = [self createWall:(vector_float3){100, 10, 0} size:(vector_float2){20, 20} textureName:@"wall_diffuse"];
 
-    wall1.boundsMin = vector_float3(-100, 0, -100.1); wall1.boundsMax = vector_float3(100, 20, -99.9);
-    wall2.boundsMin = vector_float3(-100, 0, 99.9); wall2.boundsMax = vector_float3(100, 20, 100.1);
-    wall3.boundsMin = vector_float3(-100.1, 0, -100); wall3.boundsMax = vector_float3(-99.9, 20, 100);
-    wall4.boundsMin = vector_float3(99.9, 0, -100); wall4.boundsMax = vector_float3(100.1, 20, 100);
+    wall1.boundsMin = (vector_float3){-100, 0, -100.1}; wall1.boundsMax = (vector_float3){100, 20, -99.9};
+    wall2.boundsMin = (vector_float3){-100, 0, 99.9}; wall2.boundsMax = (vector_float3){100, 20, 100.1};
+    wall3.boundsMin = (vector_float3){-100.1, 0, -100}; wall3.boundsMax = (vector_float3){-99.9, 20, 100};
+    wall4.boundsMin = (vector_float3){99.9, 0, -100}; wall4.boundsMax = (vector_float3){100.1, 20, 100};
 
-    [meshes addObject:@(wall1)];
-    [meshes addObject:@(wall2)];
-    [meshes addObject:@(wall3)];
-    [meshes addObject:@(wall4)];
+    meshArrayAdd(meshes, wall1);
+    meshArrayAdd(meshes, wall2);
+    meshArrayAdd(meshes, wall3);
+    meshArrayAdd(meshes, wall4);
 
     // Add level-specific walls
     switch (_type) {
@@ -205,26 +236,26 @@ typedef struct {
     return mesh;
 }
 
-- (void)addPrisonCorridors:(NSMutableArray *)meshes {
+- (void)addPrisonCorridors:(MeshArray *)meshes {
     // Cell corridors
     for (int i = 0; i < 5; i++) {
         float z = -60 + i * 30;
-        LevelMesh leftWall = [self createWall:vector_float3(-30, 5, z) size:vector_float2(2, 10) textureName:@"wall_diffuse"];
-        LevelMesh rightWall = [self createWall:vector_float3(30, 5, z) size:vector_float2(2, 10) textureName:@"wall_diffuse"];
-        leftWall.boundsMin = vector_float3(-31, 0, z-1); leftWall.boundsMax = vector_float3(-29, 10, z+1);
-        rightWall.boundsMin = vector_float3(29, 0, z-1); rightWall.boundsMax = vector_float3(31, 10, z+1);
-        [meshes addObject:@(leftWall)];
-        [meshes addObject:@(rightWall)];
+        LevelMesh leftWall = [self createWall:(vector_float3){-30, 5, z} size:(vector_float2){2, 10} textureName:@"wall_diffuse"];
+        LevelMesh rightWall = [self createWall:(vector_float3){30, 5, z} size:(vector_float2){2, 10} textureName:@"wall_diffuse"];
+        leftWall.boundsMin = (vector_float3){-31, 0, z-1}; leftWall.boundsMax = (vector_float3){-29, 10, z+1};
+        rightWall.boundsMin = (vector_float3){29, 0, z-1}; rightWall.boundsMax = (vector_float3){31, 10, z+1};
+        meshArrayAdd(meshes, leftWall);
+        meshArrayAdd(meshes, rightWall);
     }
 }
 
-- (void)addTowerMechanisms:(NSMutableArray *)meshes {
+- (void)addTowerMechanisms:(MeshArray *)meshes {
     // Large gears
     for (int i = 0; i < 3; i++) {
         float y = 5 + i * 15;
-        LevelMesh gear = [self createCylinder:vector_float3(0, y, 0) radius:5 height:2 textureName:@"wall_diffuse"];
-        gear.boundsMin = vector_float3(-5, y-1, -5); gear.boundsMax = vector_float3(5, y+1, 5);
-        [meshes addObject:@(gear)];
+        LevelMesh gear = [self createCylinder:(vector_float3){0, y, 0} radius:5 height:2 textureName:@"wall_diffuse"];
+        gear.boundsMin = (vector_float3){-5, y-1, -5}; gear.boundsMax = (vector_float3){5, y+1, 5};
+        meshArrayAdd(meshes, gear);
     }
 }
 
@@ -272,18 +303,18 @@ typedef struct {
     return mesh;
 }
 
-- (void)addPlatformsForType:(NSMutableArray *)meshes {
+- (void)addPlatformsForType:(MeshArray *)meshes {
     switch (_type) {
         case LevelTypePalace:
             // Palace platforms
-            [meshes addObject:@([self createPlane:vector_float3(0, 5, 20) size:vector_float2(20, 20) textureName:@"ground_diffuse"])];
+            meshArrayAdd(meshes, [self createPlane:(vector_float3){0, 5, 20} size:(vector_float2){20, 20} textureName:@"ground_diffuse"]);
             break;
         case LevelTypeTower:
             // Tower platforms at different heights
             for (int i = 0; i < 5; i++) {
                 float y = 10 + i * 15;
                 float size = 30 - i * 4;
-                [meshes addObject:@([self createPlane:vector_float3(0, y, 0) size:vector_float2(size, size) textureName:@"ground_diffuse"])];
+                meshArrayAdd(meshes, [self createPlane:(vector_float3){0, y, 0} size:(vector_float2){size, size} textureName:@"ground_diffuse"]);
             }
             break;
         default:
@@ -295,31 +326,31 @@ typedef struct {
     // Spawn enemies based on level
     switch (_type) {
         case LevelTypePalace:
-            [self spawnEnemy:EnemyTypeSandCreature at:vector_float3(-20, 1, 10)];
-            [self spawnEnemy:EnemyTypeSandCreature at:vector_float3(20, 1, 10)];
-            [self spawnEnemy:EnemyTypeSandWarrior at:vector_float3(0, 1, 30)];
+            [self spawnEnemy:EnemyTypeSandCreature at:(vector_float3){-20, 1, 10}];
+            [self spawnEnemy:EnemyTypeSandCreature at:(vector_float3){20, 1, 10}];
+            [self spawnEnemy:EnemyTypeSandWarrior at:(vector_float3){0, 1, 30}];
             break;
         case LevelTypePrison:
             for (int i = 0; i < 4; i++) {
-                [self spawnEnemy:EnemyTypeSandCreature at:vector_float3(-40 + i * 20, 1, -40)];
+                [self spawnEnemy:EnemyTypeSandCreature at:(vector_float3){-40 + i * 20, 1, -40}];
             }
-            [self spawnEnemy:EnemyTypeSandWarrior at:vector_float3(0, 1, -80)];
+            [self spawnEnemy:EnemyTypeSandWarrior at:(vector_float3){0, 1, -80}];
             break;
         case LevelTypeGardens:
-            [self spawnEnemy:EnemyTypeSandArcher at:vector_float3(-30, 1, 20)];
-            [self spawnEnemy:EnemyTypeSandArcher at:vector_float3(30, 1, 20)];
-            [self spawnEnemy:EnemyTypeSandMage at:vector_float3(0, 5, 40)];
+            [self spawnEnemy:EnemyTypeSandArcher at:(vector_float3){-30, 1, 20}];
+            [self spawnEnemy:EnemyTypeSandArcher at:(vector_float3){30, 1, 20}];
+            [self spawnEnemy:EnemyTypeSandMage at:(vector_float3){0, 5, 40}];
             break;
         case LevelTypeTower:
-            [self spawnEnemy:EnemyTypeSandWarrior at:vector_float3(-20, 10, 0)];
-            [self spawnEnemy:EnemyTypeSandWarrior at:vector_float3(20, 10, 0)];
-            [self spawnEnemy:EnemyTypeSandMage at:vector_float3(0, 25, 0)];
+            [self spawnEnemy:EnemyTypeSandWarrior at:(vector_float3){-20, 10, 0}];
+            [self spawnEnemy:EnemyTypeSandWarrior at:(vector_float3){20, 10, 0}];
+            [self spawnEnemy:EnemyTypeSandMage at:(vector_float3){0, 25, 0}];
             break;
         case LevelTypeThroneRoom:
-            [self spawnEnemy:EnemyTypeBossShade at:vector_float3(0, 1, 50)];
+            [self spawnEnemy:EnemyTypeBossShade at:(vector_float3){0, 1, 50}];
             break;
         case LevelTypeArena:
-            [self spawnEnemy:EnemyTypeBossDahaka at:vector_float3(0, 1, 0)];
+            [self spawnEnemy:EnemyTypeBossDahaka at:(vector_float3){0, 1, 0}];
             break;
         default:
             break;
@@ -329,7 +360,7 @@ typedef struct {
     [_checkpoints addObject:[NSValue value:&_playerStartPosition withObjCType:@encode(vector_float3)]];
     // Add more checkpoints throughout level
     for (int i = 0; i < 3; i++) {
-        vector_float3 cp = pop_vector_add(_playerStartPosition, vector_float3(0, 0, -30 * (i + 1)));
+        vector_float3 cp = pop_vector_add(_playerStartPosition, (vector_float3){0, 0, -30 * (i + 1)});
         [_checkpoints addObject:[NSValue value:&cp withObjCType:@encode(vector_float3)]];
     }
 }
