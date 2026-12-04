@@ -575,6 +575,14 @@ typedef struct {
     _data.sandPower = 100.0;
 }
 
+- (void)setSandPower:(float)power {
+    _data.sandPower = MAX(0, MIN(100.0, power));
+}
+
+- (void)addSandPower:(float)amount {
+    _data.sandPower = MAX(0, MIN(100.0, _data.sandPower + amount));
+}
+
 - (matrix_float4x4)getTransformMatrix {
     matrix_float4x4 transform = matrix_identity;
     transform.columns[3] = vector_float4(_data.position.x, _data.position.y, _data.position.z, 1);

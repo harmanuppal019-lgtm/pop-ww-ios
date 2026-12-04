@@ -58,5 +58,7 @@ typedef enum {
 - (void)takeDamage:(int)damage fromDirection:(vector_float3)direction;
 - (void)heal:(int)amount;
 - (void)addSandTank;
+- (void)setSandPower:(float)power;
+- (void)addSandPower:(float)amount;
 
 @end

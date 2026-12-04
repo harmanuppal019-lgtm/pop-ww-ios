@@ -13,6 +13,47 @@ typedef struct {
     vector_float4 color;
 } SandParticle;
 
+typedef struct {
+    SandParticle *particles;
+    NSUInteger count;
+    NSUInteger capacity;
+} ParticleArray;
+
+static inline void particleArrayInit(ParticleArray *array) {
+    array->particles = NULL;
+    array->count = 0;
+    array->capacity = 0;
+}
+
+static inline void particleArrayAdd(ParticleArray *array, SandParticle p) {
+    if (array->count >= array->capacity) {
+        NSUInteger newCapacity = array->capacity == 0 ? 64 : array->capacity * 2;
+        array->particles = realloc(array->particles, newCapacity * sizeof(SandParticle));
+        array->capacity = newCapacity;
+    }
+    array->particles[array->count++] = p;
+}
+
+static inline void particleArrayRemoveAt(ParticleArray *array, NSUInteger index) {
+    if (index < array->count) {
+        array->count--;
+        if (index < array->count) {
+            memmove(&array->particles[index], &array->particles[index + 1], (array->count - index) * sizeof(SandParticle));
+        }
+    }
+}
+
+static inline void particleArrayClear(ParticleArray *array) {
+    array->count = 0;
+}
+
+static inline void particleArrayFree(ParticleArray *array) {
+    free(array->particles);
+    array->particles = NULL;
+    array->count = 0;
+    array->capacity = 0;
+}
+
 @interface SandPowers ()
 
 @property (nonatomic) MetalRenderer *renderer;
@@ -29,9 +70,9 @@ typedef struct {
 @property (nonatomic) float blastCooldown;
 @property (nonatomic) float shieldTimeRemaining;
 
-@property (nonatomic) NSMutableArray *rewindParticles;
-@property (nonatomic) NSMutableArray *slowParticles;
-@property (nonatomic) NSMutableArray *blastParticles;
+@property (nonatomic) ParticleArray rewindParticles;
+@property (nonatomic) ParticleArray slowParticles;
+@property (nonatomic) ParticleArray blastParticles;
 
 @property (nonatomic) id<MTLBuffer> particleBuffer;
 @property (nonatomic) id<MTLTexture> sandTexture;
@@ -46,13 +87,19 @@ typedef struct {
     if (self) {
         _renderer = renderer;
         _prince = prince;
-        _rewindParticles = [NSMutableArray array];
-        _slowParticles = [NSMutableArray array];
-        _blastParticles = [NSMutableArray array];
+        particleArrayInit(&_rewindParticles);
+        particleArrayInit(&_slowParticles);
+        particleArrayInit(&_blastParticles);
         _sandTexture = [_renderer loadTextureNamed:@"sand_particle"];
         [self buildParticlePipeline];
     }
     return self;
+}
+
+- (void)dealloc {
+    particleArrayFree(&_rewindParticles);
+    particleArrayFree(&_slowParticles);
+    particleArrayFree(&_blastParticles);
 }
 
 - (void)buildParticlePipeline {
@@ -138,9 +185,9 @@ typedef struct {
     }
 
     // Update all particles
-    [self updateParticles:_rewindParticles deltaTime:deltaTime];
-    [self updateParticles:_slowParticles deltaTime:deltaTime];
-    [self updateParticles:_blastParticles deltaTime:deltaTime];
+    [self updateParticles:&_rewindParticles deltaTime:deltaTime];
+    [self updateParticles:&_slowParticles deltaTime:deltaTime];
+    [self updateParticles:&_blastParticles deltaTime:deltaTime];
 
     // Upload to GPU buffer
     [self uploadParticles];
@@ -152,13 +199,14 @@ typedef struct {
         SandParticle p;
         float angle = arc4random_uniform(360) * M_PI / 180.0;
         float radius = 0.5 + (arc4random_uniform(100) / 100.0) * 1.5;
-        p.position = vector_add([_prince getPosition], vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 50.0, sinf(angle) * radius));
-        p.velocity = vector_float3((arc4random_uniform(200) - 100) / 200.0, 2.0, (arc4random_uniform(200) - 100) / 200.0);
+        vector_float3 princePos = [_prince getPosition];
+        p.position = (vector_float3){cosf(angle) * radius + princePos.x, 0.5 + arc4random_uniform(100) / 50.0 + princePos.y, sinf(angle) * radius + princePos.z};
+        p.velocity = (vector_float3){(arc4random_uniform(200) - 100) / 200.0, 2.0, (arc4random_uniform(200) - 100) / 200.0};
         p.life = 0;
         p.maxLife = 1.0 + (arc4random_uniform(100) / 100.0) * 0.5;
         p.size = 0.1 + (arc4random_uniform(100) / 100.0) * 0.1;
-        p.color = vector_float4(1.0, 0.8, 0.3, 0.8);
-        [_rewindParticles addObject:@(p)];
+        p.color = (vector_float4){1.0, 0.8, 0.3, 0.8};
+        particleArrayAdd(&_rewindParticles, p);
     }
 }
 
@@ -168,13 +216,14 @@ typedef struct {
         SandParticle p;
         float angle = arc4random_uniform(360) * M_PI / 180.0;
         float radius = 2.0 + (arc4random_uniform(100) / 100.0) * 3.0;
-        p.position = vector_add([_prince getPosition], vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 20.0, sinf(angle) * radius));
-        p.velocity = vector_float3(0, 0.5, 0);
+        vector_float3 princePos = [_prince getPosition];
+        p.position = (vector_float3){cosf(angle) * radius + princePos.x, 0.5 + arc4random_uniform(100) / 20.0 + princePos.y, sinf(angle) * radius + princePos.z};
+        p.velocity = (vector_float3){0, 0.5, 0};
         p.life = 0;
         p.maxLife = 2.0;
         p.size = 0.15 + (arc4random_uniform(100) / 100.0) * 0.1;
-        p.color = vector_float4(0.5, 0.7, 1.0, 0.5);
-        [_slowParticles addObject:@(p)];
+        p.color = (vector_float4){0.5, 0.7, 1.0, 0.5};
+        particleArrayAdd(&_slowParticles, p);
     }
 }
 
@@ -187,26 +236,26 @@ typedef struct {
             float elevation = (arc4random_uniform(60) - 30) * M_PI / 180.0;
             float speed = 15.0 + (arc4random_uniform(100) / 100.0) * 10.0;
             p.position = [_prince getPosition];
-            p.velocity = vector_float3(cosf(elevation) * cosf(angle) * speed, sinf(elevation) * speed, cosf(elevation) * sinf(angle) * speed);
+            p.velocity = (vector_float3){cosf(elevation) * cosf(angle) * speed, sinf(elevation) * speed, cosf(elevation) * sinf(angle) * speed};
             p.life = 0;
             p.maxLife = 1.5;
             p.size = 0.2 + (arc4random_uniform(100) / 100.0) * 0.2;
-            p.color = vector_float4(1.0, 0.7, 0.2, 1.0);
-            [_blastParticles addObject:@(p)];
+            p.color = (vector_float4){1.0, 0.7, 0.2, 1.0};
+            particleArrayAdd(&_blastParticles, p);
         }
     }
     _blastActive = NO; // One frame burst
 }
 
-- (void)updateParticles:(NSMutableArray *)particles deltaTime:(CFTimeInterval)deltaTime {
-    for (int i = (int)particles.count - 1; i >= 0; i--) {
-        SandParticle *p = (SandParticle *)[particles[i] valuePtr];
+- (void)updateParticles:(ParticleArray *)particles deltaTime:(CFTimeInterval)deltaTime {
+    for (int i = (int)particles->count - 1; i >= 0; i--) {
+        SandParticle *p = &particles->particles[i];
         p->life += deltaTime;
-        p->position = vector_add(p->position, vector_multiply(p->velocity, deltaTime));
+        p->position = pop_vector_add(p->position, pop_vector_multiply(p->velocity, deltaTime));
         p->velocity.y += -5.0 * deltaTime; // Gravity
 
         if (p->life >= p->maxLife) {
-            [particles removeObjectAtIndex:i];
+            particleArrayRemoveAt(particles, i);
         }
     }
 }
@@ -218,17 +267,16 @@ typedef struct {
     SandParticle *data = malloc(sizeof(SandParticle) * total);
     NSUInteger idx = 0;
 
-    for (NSValue *val in _rewindParticles) {
-        data[idx++] = *(SandParticle *)[val valuePtr];
+    for (NSUInteger i = 0; i < _rewindParticles.count; i++) {
+        data[idx++] = _rewindParticles.particles[i];
     }
-    for (NSValue *val in _slowParticles) {
-        data[idx++] = *(SandParticle *)[val valuePtr];
+    for (NSUInteger i = 0; i < _slowParticles.count; i++) {
+        data[idx++] = _slowParticles.particles[i];
     }
-    for (NSValue *val in _blastParticles) {
-        data[idx++] = *(SandParticle *)[val valuePtr];
+    for (NSUInteger i = 0; i < _blastParticles.count; i++) {
+        data[idx++] = _blastParticles.particles[i];
     }
 
-    if (_particleBuffer) [_particleBuffer release];
     _particleBuffer = [_renderer.device newBufferWithBytes:data length:total * sizeof(SandParticle) options:MTLResourceStorageModeShared];
 
     free(data);
@@ -269,49 +317,49 @@ typedef struct {
 - (BOOL)activatePower:(SandPowerType)power {
     switch (power) {
         case SandPowerRewind:
-            if (_prince.sandPower >= 10 && !_rewindActive) {
+            if ([_prince getSandPower] >= 10 && !_rewindActive) {
                 _rewindActive = YES;
                 _rewindTimeRemaining = 5.0;
-                _prince.sandPower -= 10;
+                [_prince addSandPower:-10];
                 return YES;
             }
             break;
         case SandPowerSlow:
-            if (_prince.sandPower >= 15 && !_slowActive) {
+            if ([_prince getSandPower] >= 15 && !_slowActive) {
                 _slowActive = YES;
                 _slowTimeRemaining = 4.0;
-                _prince.sandPower -= 15;
+                [_prince addSandPower:-15];
                 return YES;
             }
             break;
         case SandPowerEye:
-            if (_prince.sandPower >= 20 && !_eyeActive) {
+            if ([_prince getSandPower] >= 20 && !_eyeActive) {
                 _eyeActive = YES;
                 _eyeTimeRemaining = 6.0;
-                _prince.sandPower -= 20;
+                [_prince addSandPower:-20];
                 return YES;
             }
             break;
         case SandPowerBlast:
-            if (_prince.sandPower >= 30 && _blastCooldown <= 0) {
+            if ([_prince getSandPower] >= 30 && _blastCooldown <= 0) {
                 _blastActive = YES;
                 _blastCooldown = 10.0;
-                _prince.sandPower -= 30;
+                [_prince getSandPower] -= 30;
                 return YES;
             }
             break;
         case SandPowerShield:
-            if (_prince.sandPower >= 25 && !_shieldActive) {
+            if ([_prince getSandPower] >= 25 && !_shieldActive) {
                 _shieldActive = YES;
                 _shieldTimeRemaining = 3.0;
-                _prince.sandPower -= 25;
+                [_prince addSandPower:-25];
                 return YES;
             }
             break;
         case SandPowerWave:
-            if (_prince.sandPower >= 20) {
+            if ([_prince getSandPower] >= 20) {
                 // Instant wave attack
-                _prince.sandPower -= 20;
+                [_prince addSandPower:-20];
                 return YES;
             }
             break;
@@ -353,8 +401,7 @@ typedef struct {
 }
 
 - (void)addSandTank {
-    _prince.sandTanks = MIN(_prince.maxSandTanks, _prince.sandTanks + 1);
-    _prince.sandPower = 100.0;
+    [_prince addSandTank];
 }
 
 @end

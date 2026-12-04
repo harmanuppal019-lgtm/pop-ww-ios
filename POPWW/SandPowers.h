@@ -5,8 +5,7 @@
 @class MetalRenderer;
 @class Prince;
 
-// Forward declaration - Uniforms is defined in MetalRenderer.h
-typedef struct Uniforms Uniforms;
+#import "MetalRenderer.h"
 
 typedef enum {
     SandPowerRewind = 0,    // Rewind time (L1/R1)
