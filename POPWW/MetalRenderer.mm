@@ -38,6 +38,10 @@
     return self;
 }
 
+- (MTKView *)view {
+    return _view;
+}
+
 - (void)buildPipeline {
     // Load default library
     id<MTLLibrary> library = [_device newDefaultLibrary];

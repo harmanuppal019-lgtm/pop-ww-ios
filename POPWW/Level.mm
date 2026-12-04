@@ -341,14 +341,14 @@ typedef struct {
 
 - (void)update:(CFTimeInterval)deltaTime prince:(Prince *)prince {
     for (Enemy *enemy in _enemies) {
-        if (enemy.isAlive) {
+        if ([enemy isAlive]) {
             [enemy update:deltaTime prince:prince];
 
             // Check attack collision
             if (enemy.state == EnemyStateAttack) {
-                float dist = vector_distance(prince.position, enemy.position);
-                if (dist < enemy.attackRange + 1.0) {
-                    vector_float3 dir = vector_normalize(vector_subtract(prince.position, enemy.position));
+                float dist = vector_distance([prince getPosition], enemy.position);
+                if (dist < [enemy getAttackRange] + 1.0) {
+                    vector_float3 dir = vector_normalize(vector_subtract([prince getPosition], enemy.position));
                     [prince takeDamage:enemy.damage fromDirection:dir];
                 }
             }

@@ -5,14 +5,8 @@
 @class MetalRenderer;
 @class Prince;
 
-// Uniforms struct matching Metal shader definition
-typedef struct {
-    matrix_float4x4 modelViewProjection;
-    matrix_float4x4 modelView;
-    matrix_float3x3 normalMatrix;
-    vector_float4 color;
-    float time;
-} Uniforms;
+// Forward declaration - Uniforms is defined in MetalRenderer.h
+typedef struct Uniforms Uniforms;
 
 typedef enum {
     SandPowerRewind = 0,    // Rewind time (L1/R1)
@@ -29,7 +23,6 @@ typedef enum {
 @property (readonly, nonatomic) float slowTimeRemaining;
 @property (readonly, nonatomic) float eyeTimeRemaining;
 @property (readonly, nonatomic) BOOL blastReady;
-@property (readonly, nonatomic) BOOL shieldActive;
 
 - (instancetype)initWithRenderer:(MetalRenderer *)renderer prince:(Prince *)prince;
 - (void)update:(CFTimeInterval)deltaTime;

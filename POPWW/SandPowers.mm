@@ -29,9 +29,9 @@ typedef struct {
 @property (nonatomic) float blastCooldown;
 @property (nonatomic) float shieldTimeRemaining;
 
-@property (nonatomic) NSMutableArray<SandParticle> *rewindParticles;
-@property (nonatomic) NSMutableArray<SandParticle> *slowParticles;
-@property (nonatomic) NSMutableArray<SandParticle> *blastParticles;
+@property (nonatomic) NSMutableArray *rewindParticles;
+@property (nonatomic) NSMutableArray *slowParticles;
+@property (nonatomic) NSMutableArray *blastParticles;
 
 @property (nonatomic) id<MTLBuffer> particleBuffer;
 @property (nonatomic) id<MTLTexture> sandTexture;
@@ -152,7 +152,7 @@ typedef struct {
         SandParticle p;
         float angle = arc4random_uniform(360) * M_PI / 180.0;
         float radius = 0.5 + (arc4random_uniform(100) / 100.0) * 1.5;
-        p.position = vector_add(_prince.position, vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 50.0, sinf(angle) * radius));
+        p.position = vector_add([_prince getPosition], vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 50.0, sinf(angle) * radius));
         p.velocity = vector_float3((arc4random_uniform(200) - 100) / 200.0, 2.0, (arc4random_uniform(200) - 100) / 200.0);
         p.life = 0;
         p.maxLife = 1.0 + (arc4random_uniform(100) / 100.0) * 0.5;
@@ -168,7 +168,7 @@ typedef struct {
         SandParticle p;
         float angle = arc4random_uniform(360) * M_PI / 180.0;
         float radius = 2.0 + (arc4random_uniform(100) / 100.0) * 3.0;
-        p.position = vector_add(_prince.position, vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 20.0, sinf(angle) * radius));
+        p.position = vector_add([_prince getPosition], vector_float3(cosf(angle) * radius, 0.5 + arc4random_uniform(100) / 20.0, sinf(angle) * radius));
         p.velocity = vector_float3(0, 0.5, 0);
         p.life = 0;
         p.maxLife = 2.0;
@@ -186,7 +186,7 @@ typedef struct {
             float angle = (M_PI * 2 / 100) * i;
             float elevation = (arc4random_uniform(60) - 30) * M_PI / 180.0;
             float speed = 15.0 + (arc4random_uniform(100) / 100.0) * 10.0;
-            p.position = _prince.position;
+            p.position = [_prince getPosition];
             p.velocity = vector_float3(cosf(elevation) * cosf(angle) * speed, sinf(elevation) * speed, cosf(elevation) * sinf(angle) * speed);
             p.life = 0;
             p.maxLife = 1.5;

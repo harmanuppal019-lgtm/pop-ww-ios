@@ -112,17 +112,15 @@
     _currentLevel = [[Level alloc] initWithType:type renderer:_renderer];
 
     // Position prince at level start
-    _prince.position = _currentLevel.playerStartPosition;
-    _prince.facing = _currentLevel.playerStartFacing;
+    // Position prince at level start (uses internal struct, direct access for init)
+    _prince->_data.position = _currentLevel.playerStartPosition;
+    _prince->_data.facing = _currentLevel.playerStartFacing;
 
     // Reset camera
     _cameraTarget = _prince.position;
     _cameraTarget.y = 1.5;
 
-    // Spawn enemies
-    for (Enemy *enemy in _currentLevel.enemies) {
-        // Enemies already spawned in Level init
-    }
+    // Enemies already spawned in Level init
 
     NSLog(@"Loaded level: %@", _currentLevel.name);
 }
@@ -149,7 +147,7 @@
     [_sandPowers update:scaledDelta];
 
     // Update time scale for slow motion
-    _timeScale = _sandPowers.slowActive ? 0.3 : 1.0;
+    _timeScale = [_sandPowers isPowerActive:SandPowerSlow] ? 0.3 : 1.0;
 
     // Update prince
     [_prince update:scaledDelta input:input cameraAngleY:_cameraAngleY];
@@ -161,13 +159,13 @@
     [_currentLevel update:scaledDelta prince:_prince];
 
     // Check checkpoints
-    if ([_currentLevel checkCheckpoint:_prince.position]) {
+    if ([_currentLevel checkCheckpoint:[_prince getPosition]]) {
         NSLog(@"Checkpoint reached: %d", _currentLevel.currentCheckpointIndex);
         [_audioEngine playSFX:@"sfx_sand" volume:0.5 pitch:1.0];
     }
 
     // Check death
-    if (_prince.health <= 0) {
+    if ([_prince getHealth] <= 0) {
         [self changeState:GameStateGameOver];
     }
 
@@ -195,21 +193,21 @@
 
 - (void)handleSandPowersInput:(InputManager *)input {
     // L1 - Rewind (buttonX for now)
-    if (input.buttonXPressed && !_sandPowers.rewindActive) {
+    if (input.buttonXPressed && ![_sandPowers isPowerActive:SandPowerRewind]) {
         if ([_sandPowers activatePower:SandPowerRewind]) {
             [_audioEngine playSFX:@"sfx_sand" volume:0.7 pitch:1.2];
         }
     }
 
     // L2 - Slow (buttonY for now)
-    if (input.buttonYPressed && !_sandPowers.slowActive) {
+    if (input.buttonYPressed && ![_sandPowers isPowerActive:SandPowerSlow]) {
         if ([_sandPowers activatePower:SandPowerSlow]) {
             [_audioEngine playSFX:@"sfx_sand" volume:0.7 pitch:0.8];
         }
     }
 
     // R2 - Eye
-    if (input.buttonAPressed && input.buttonBPressed && !_sandPowers.eyeActive) {
+    if (input.buttonAPressed && input.buttonBPressed && ![_sandPowers isPowerActive:SandPowerEye]) {
         // Combo for eye
         if ([_sandPowers activatePower:SandPowerEye]) {
             [_audioEngine playSFX:@"sfx_sand" volume:0.7 pitch:1.5];
@@ -222,10 +220,10 @@
             [_audioEngine playSFX:@"sfx_sand" volume:1.0 pitch:0.7];
             // Damage nearby enemies
             for (Enemy *enemy in _currentLevel.enemies) {
-                if (enemy.isAlive) {
-                    float dist = vector_distance(_prince.position, enemy.position);
+                if ([enemy isAlive]) {
+                    float dist = vector_distance([_prince getPosition], [enemy getPosition]);
                     if (dist < 8.0) {
-                        vector_float3 dir = vector_normalize(vector_subtract(enemy.position, _prince.position));
+                        vector_float3 dir = vector_normalize(vector_subtract([enemy getPosition], [_prince getPosition]));
                         [enemy takeDamage:30 fromDirection:dir isParry:NO];
                     }
                 }
@@ -259,7 +257,7 @@
 
     // Render enemies
     for (Enemy *enemy in _currentLevel.enemies) {
-        if (enemy.isAlive) {
+        if ([enemy isAlive]) {
             [self renderEnemy:enemy encoder:encoder uniforms:uniforms];
         }
     }
@@ -285,9 +283,9 @@
     princeUniforms.normalMatrix = matrix_transpose(matrix_inverse(upperLeft));
 
     // Apply sand power visual effects
-    if (_sandPowers.rewindActive) {
+    if ([_sandPowers isPowerActive:SandPowerRewind]) {
         princeUniforms.color = vector_float4(1.0, 0.8, 0.3, 1.0); // Gold tint
-    } else if (_sandPowers.shieldActive) {
+    } else if ([_sandPowers isPowerActive:SandPowerShield]) {
         princeUniforms.color = vector_float4(0.5, 0.7, 1.0, 1.0); // Blue shield
     } else {
         princeUniforms.color = vector_float4(1, 1, 1, 1);

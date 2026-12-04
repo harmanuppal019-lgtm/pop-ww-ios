@@ -33,6 +33,7 @@ typedef enum {
 @property (readonly, nonatomic) int health;
 @property (readonly, nonatomic) int maxHealth;
 @property (readonly, nonatomic) EnemyState state;
+@property (readonly, nonatomic) float damage;
 
 - (instancetype)initWithType:(EnemyType)type position:(vector_float3)position;
 - (void)update:(CFTimeInterval)deltaTime prince:(Prince *)prince;
@@ -42,5 +43,6 @@ typedef enum {
 - (BOOL)canBeHit;
 - (float)getAttackRange;
 - (float)getDetectionRange;
+- (vector_float3)getPosition;
 
 @end

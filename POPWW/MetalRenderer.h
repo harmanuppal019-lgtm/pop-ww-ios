@@ -27,6 +27,7 @@ typedef struct {
 @property (readonly, nonatomic) id<MTLRenderPipelineState> pipelineState;
 @property (readonly, nonatomic) id<MTLDepthStencilState> depthStencilState;
 @property (readonly, nonatomic) id<MTLBuffer> uniformBuffer;
+@property (readonly, nonatomic) MTKView *view;
 
 - (instancetype)initWithView:(MTKView *)view;
 - (void)renderFrameWithDeltaTime:(CFTimeInterval)deltaTime gameEngine:(id)gameEngine;

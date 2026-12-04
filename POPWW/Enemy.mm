@@ -161,7 +161,7 @@ typedef struct {
     if (_data.attackCooldown > 0) _data.attackCooldown -= deltaTime;
     if (_data.stunTime > 0) _data.stunTime -= deltaTime;
 
-    vector_float3 toPrince = vector_subtract(prince.position, _data.position);
+    vector_float3 toPrince = vector_subtract([prince getPosition], _data.position);
     float distToPrince = vector_length(toPrince);
     float distToPrinceXZ = sqrtf(toPrince.x * toPrince.x + toPrince.z * toPrince.z);
 
@@ -219,7 +219,7 @@ typedef struct {
                 // Bosses can jump/teleport
                 if (_data.isBoss && distToPrinceXZ > _data.attackRange * 2 && arc4random_uniform(100) < 2) {
                     // Teleport behind player
-                    _data.position = vector_add(prince.position, vector_multiply(vector_negate(prince.facing), 3.0));
+                    _data.position = vector_add([prince getPosition], vector_multiply(vector_negate(prince.facing), 3.0));
                 }
             }
             break;
@@ -352,7 +352,9 @@ typedef struct {
 
 - (BOOL)isAlive { return _data.health > 0 && _data.state != EnemyStateDeath; }
 - (BOOL)canBeHit { return _data.state != EnemyStateDeath && _data.state != EnemyStateSpawn; }
+- (float)damage { return _data.damage; }
 - (float)getAttackRange { return _data.attackRange; }
 - (float)getDetectionRange { return _data.detectionRange; }
+- (vector_float3)getPosition { return _data.position; }
 
 @end
