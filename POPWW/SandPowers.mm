@@ -28,7 +28,7 @@ static inline void particleArrayInit(ParticleArray *array) {
 static inline void particleArrayAdd(ParticleArray *array, SandParticle p) {
     if (array->count >= array->capacity) {
         NSUInteger newCapacity = array->capacity == 0 ? 64 : array->capacity * 2;
-        array->particles = realloc(array->particles, newCapacity * sizeof(SandParticle));
+        array->particles = (SandParticle *)realloc(array->particles, newCapacity * sizeof(SandParticle));
         array->capacity = newCapacity;
     }
     array->particles[array->count++] = p;
@@ -197,15 +197,15 @@ static inline void particleArrayFree(ParticleArray *array) {
     int count = 20 * deltaTime;
     for (int i = 0; i < count; i++) {
         SandParticle p;
-        float angle = arc4random_uniform(360) * M_PI / 180.0;
-        float radius = 0.5 + (arc4random_uniform(100) / 100.0) * 1.5;
+        float angle = (float)arc4random_uniform(360) * M_PI / 180.0;
+        float radius = 0.5f + ((float)arc4random_uniform(100) / 100.0f) * 1.5f;
         vector_float3 princePos = [_prince getPosition];
-        p.position = (vector_float3){cosf(angle) * radius + princePos.x, 0.5 + arc4random_uniform(100) / 50.0 + princePos.y, sinf(angle) * radius + princePos.z};
-        p.velocity = (vector_float3){(arc4random_uniform(200) - 100) / 200.0, 2.0, (arc4random_uniform(200) - 100) / 200.0};
+        p.position = (vector_float3){(float)(cosf(angle) * radius + princePos.x), 0.5f + (float)arc4random_uniform(100) / 50.0f + princePos.y, (float)(sinf(angle) * radius + princePos.z)};
+        p.velocity = (vector_float3){(float)(arc4random_uniform(200) - 100) / 200.0f, 2.0f, (float)(arc4random_uniform(200) - 100) / 200.0f};
         p.life = 0;
-        p.maxLife = 1.0 + (arc4random_uniform(100) / 100.0) * 0.5;
-        p.size = 0.1 + (arc4random_uniform(100) / 100.0) * 0.1;
-        p.color = (vector_float4){1.0, 0.8, 0.3, 0.8};
+        p.maxLife = 1.0f + ((float)arc4random_uniform(100) / 100.0f) * 0.5f;
+        p.size = 0.1f + ((float)arc4random_uniform(100) / 100.0f) * 0.1f;
+        p.color = (vector_float4){1.0f, 0.8f, 0.3f, 0.8f};
         particleArrayAdd(&_rewindParticles, p);
     }
 }
@@ -214,15 +214,15 @@ static inline void particleArrayFree(ParticleArray *array) {
     int count = 10 * deltaTime;
     for (int i = 0; i < count; i++) {
         SandParticle p;
-        float angle = arc4random_uniform(360) * M_PI / 180.0;
-        float radius = 2.0 + (arc4random_uniform(100) / 100.0) * 3.0;
+        float angle = (float)arc4random_uniform(360) * M_PI / 180.0;
+        float radius = 2.0f + ((float)arc4random_uniform(100) / 100.0f) * 3.0f;
         vector_float3 princePos = [_prince getPosition];
-        p.position = (vector_float3){cosf(angle) * radius + princePos.x, 0.5 + arc4random_uniform(100) / 20.0 + princePos.y, sinf(angle) * radius + princePos.z};
-        p.velocity = (vector_float3){0, 0.5, 0};
+        p.position = (vector_float3){(float)(cosf(angle) * radius + princePos.x), 0.5f + (float)arc4random_uniform(100) / 20.0f + princePos.y, (float)(sinf(angle) * radius + princePos.z)};
+        p.velocity = (vector_float3){0.0f, 0.5f, 0.0f};
         p.life = 0;
-        p.maxLife = 2.0;
-        p.size = 0.15 + (arc4random_uniform(100) / 100.0) * 0.1;
-        p.color = (vector_float4){0.5, 0.7, 1.0, 0.5};
+        p.maxLife = 2.0f;
+        p.size = 0.15f + ((float)arc4random_uniform(100) / 100.0f) * 0.1f;
+        p.color = (vector_float4){0.5f, 0.7f, 1.0f, 0.5f};
         particleArrayAdd(&_slowParticles, p);
     }
 }
@@ -232,15 +232,15 @@ static inline void particleArrayFree(ParticleArray *array) {
         // Initial blast
         for (int i = 0; i < 100; i++) {
             SandParticle p;
-            float angle = (M_PI * 2 / 100) * i;
-            float elevation = (arc4random_uniform(60) - 30) * M_PI / 180.0;
-            float speed = 15.0 + (arc4random_uniform(100) / 100.0) * 10.0;
+            float angle = (float)((M_PI * 2.0f / 100.0f) * i);
+            float elevation = ((float)arc4random_uniform(60) - 30.0f) * M_PI / 180.0f;
+            float speed = 15.0f + ((float)arc4random_uniform(100) / 100.0f) * 10.0f;
             p.position = [_prince getPosition];
             p.velocity = (vector_float3){cosf(elevation) * cosf(angle) * speed, sinf(elevation) * speed, cosf(elevation) * sinf(angle) * speed};
             p.life = 0;
-            p.maxLife = 1.5;
-            p.size = 0.2 + (arc4random_uniform(100) / 100.0) * 0.2;
-            p.color = (vector_float4){1.0, 0.7, 0.2, 1.0};
+            p.maxLife = 1.5f;
+            p.size = 0.2f + ((float)arc4random_uniform(100) / 100.0f) * 0.2f;
+            p.color = (vector_float4){1.0f, 0.7f, 0.2f, 1.0f};
             particleArrayAdd(&_blastParticles, p);
         }
     }
@@ -264,7 +264,7 @@ static inline void particleArrayFree(ParticleArray *array) {
     NSUInteger total = _rewindParticles.count + _slowParticles.count + _blastParticles.count;
     if (total == 0) return;
 
-    SandParticle *data = malloc(sizeof(SandParticle) * total);
+    SandParticle *data = (SandParticle *)malloc(sizeof(SandParticle) * total);
     NSUInteger idx = 0;
 
     for (NSUInteger i = 0; i < _rewindParticles.count; i++) {
@@ -344,7 +344,7 @@ static inline void particleArrayFree(ParticleArray *array) {
             if ([_prince getSandPower] >= 30 && _blastCooldown <= 0) {
                 _blastActive = YES;
                 _blastCooldown = 10.0;
-                [_prince getSandPower] -= 30;
+                [_prince addSandPower:-30];
                 return YES;
             }
             break;
