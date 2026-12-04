@@ -129,7 +129,10 @@ static const NSUInteger kMaxFramesInFlight = 3;
     // Add completion handler for frame pacing
     MetalRenderer * __weak weakSelf = self;
     [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
-        dispatch_semaphore_signal(weakSelf->_frameBoundarySemaphore);
+        MetalRenderer *strongSelf = weakSelf;
+        if (strongSelf) {
+            dispatch_semaphore_signal(strongSelf->_frameBoundarySemaphore);
+        }
     }];
 
     // Create render encoder
