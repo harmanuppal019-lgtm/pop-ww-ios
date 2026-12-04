@@ -329,7 +329,7 @@ typedef struct {
     [_checkpoints addObject:[NSValue value:&_playerStartPosition withObjCType:@encode(vector_float3)]];
     // Add more checkpoints throughout level
     for (int i = 0; i < 3; i++) {
-        vector_float3 cp = vector_add(_playerStartPosition, vector_float3(0, 0, -30 * (i + 1)));
+        vector_float3 cp = pop_vector_add(_playerStartPosition, vector_float3(0, 0, -30 * (i + 1)));
         [_checkpoints addObject:[NSValue value:&cp withObjCType:@encode(vector_float3)]];
     }
 }

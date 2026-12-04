@@ -238,7 +238,7 @@
     targetPos.y = 1.5; // Camera looks at prince's waist
 
     // Smooth interpolation
-    _cameraTarget = vector_lerp(_cameraTarget, targetPos, 5.0 * deltaTime);
+    _cameraTarget = pop_vector_lerp(_cameraTarget, targetPos, 5.0 * deltaTime);
 
     // Camera orbit around prince
     _cameraPosition.x = _cameraTarget.x + _cameraDistance * sinf(_cameraAngleY) * cosf(_cameraAngleX);

@@ -478,11 +478,11 @@ typedef struct {
             _data.canDoubleJump = NO;
             break;
         case PrinceStateRoll:
-            _data.velocity = vector_multiply(_data.facing, _data.runSpeed * 2.0);
+            _data.velocity = pop_vector_multiply(_data.facing, _data.runSpeed * 2.0);
             _data.velocity.y = 2.0;
             break;
         case PrinceStateWallJump:
-            _data.velocity = vector_multiply(_data.wallNormal, _data.jumpForce * 0.5);
+            _data.velocity = pop_vector_multiply(_data.wallNormal, _data.jumpForce * 0.5);
             _data.velocity.y = _data.jumpForce * 0.8;
             _data.onWall = NO;
             break;
@@ -513,7 +513,7 @@ typedef struct {
 }
 
 - (void)takeDamage:(int)damage fromDirection:(vector_float3)direction {
-    if (_data.blocking && vector_dot(_data.facing, vector_negate(direction)) > 0.5) {
+    if (_data.blocking && vector_dot(_data.facing, pop_vector_negate(direction)) > 0.5) {
         // Block successful
         if (_data.canParry) {
             // Parry! Stun enemy
@@ -528,7 +528,7 @@ typedef struct {
     if (_data.health > 0) {
         [self changeState:PrinceStateDamage];
         // Knockback
-        _data.velocity = vector_add(_data.velocity, vector_multiply(vector_normalize(direction), 5.0));
+        _data.velocity = pop_vector_add(_data.velocity, pop_vector_multiply(vector_normalize(direction), 5.0));
         _data.velocity.y = 5.0;
     } else {
         [self changeState:PrinceStateDeath];

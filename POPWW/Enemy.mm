@@ -147,7 +147,7 @@ typedef struct {
         for (int i = 0; i < 4; i++) {
             float angle = (M_PI * 2 / 4) * i;
             float radius = 10.0 + (arc4random_uniform(5));
-            _data.patrolPoints[i] = vector_add(position, vector_float3(sinf(angle) * radius, 0, cosf(angle) * radius));
+            _data.patrolPoints[i] = pop_vector_add(position, vector_float3(sinf(angle) * radius, 0, cosf(angle) * radius));
         }
         _data.patrolCount = 4;
     }
@@ -219,7 +219,7 @@ typedef struct {
                 // Bosses can jump/teleport
                 if (_data.isBoss && distToPrinceXZ > _data.attackRange * 2 && arc4random_uniform(100) < 2) {
                     // Teleport behind player
-                    _data.position = vector_add([prince getPosition], vector_multiply(vector_negate(prince.facing), 3.0));
+                    _data.position = pop_vector_add([prince getPosition], pop_vector_multiply(pop_vector_negate(prince.facing), 3.0));
                 }
             }
             break;
@@ -318,7 +318,7 @@ typedef struct {
         _data.state = EnemyStateDamage;
         _data.stateTime = 0;
         // Knockback
-        _data.velocity = vector_add(_data.velocity, vector_multiply(vector_normalize(direction), parry ? 15.0 : 8.0));
+        _data.velocity = pop_vector_add(_data.velocity, pop_vector_multiply(vector_normalize(direction), parry ? 15.0 : 8.0));
         _data.velocity.y = 5.0;
     }
 
