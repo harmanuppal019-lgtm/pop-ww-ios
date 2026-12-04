@@ -126,7 +126,7 @@ static const NSUInteger kMaxFramesInFlight = 3;
     commandBuffer.label = @"Frame Command Buffer";
 
     // Add completion handler for frame pacing
-    __weak typeof(self) weakSelf = self;
+    id __weak weakSelf = self;
     [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
         dispatch_semaphore_signal(weakSelf->_frameBoundarySemaphore);
     }];
@@ -148,9 +148,7 @@ static const NSUInteger kMaxFramesInFlight = 3;
     [encoder setFragmentBuffer:_uniformBuffer offset:0 atIndex:1];
 
     // Let game engine render
-    if ([gameEngine respondsToSelector:@selector(renderWithEncoder:uniforms:)]) {
-        [gameEngine renderWithEncoder:encoder uniforms:_uniforms];
-    }
+    [gameEngine renderWithEncoder:encoder uniforms:_uniforms];
 
     [encoder endEncoding];
 
