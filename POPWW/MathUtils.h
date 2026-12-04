@@ -216,11 +216,6 @@ static inline vector_float2 pop_vector_normalize_2(vector_float2 a) {
     return len > 0 ? (vector_float2){a.x / len, a.y / len} : (vector_float2){0, 0};
 }
 
-// matrix_identity is a simd constant, use it directly or via function
-static inline matrix_float4x4 pop_matrix_identity() {
-    return matrix_identity; // Use system simd constant
-}
-
 // Note: Use system simd functions directly for vector operations:
 // vector_dot, vector_cross, vector_length, vector_length_squared,
 // vector_normalize, vector_distance, matrix_transpose work on float2/3/4
