@@ -202,31 +202,26 @@ static inline matrix_float3x3 pop_matrix_inverse(matrix_float3x3 m) {
     };
 }
 
-// Convenience macros for backward compatibility - map to pop_ prefixed functions
-// These avoid conflicts with iOS 18+ simd macros by using function wrappers, not direct macro replacement
-#define vector_add pop_vector_add
-#define vector_subtract pop_vector_subtract
-#define vector_multiply pop_vector_multiply
-#define vector_divide pop_vector_divide
-#define vector_negate pop_vector_negate
-#define vector_dot pop_vector_dot
-#define vector_cross pop_vector_cross
-#define vector_length pop_vector_length
-#define vector_length_squared pop_vector_length_squared
-#define vector_normalize pop_vector_normalize
-#define vector_lerp pop_vector_lerp
-#define vector_distance pop_vector_distance
+// vector_float2 helpers (iOS 18 simd macros only cover float3/float4 for some functions)
+static inline float pop_vector_length_squared_2(vector_float2 a) {
+    return a.x * a.x + a.y * a.y;
+}
 
-#define matrix_identity pop_matrix_identity
-#define matrix_multiply pop_matrix_multiply
-#define matrix_translation pop_matrix_translation
-#define matrix_scale pop_matrix_scale
-#define matrix_rotation_y pop_matrix_rotation_y
-#define matrix_look_at pop_matrix_look_at
-#define matrix_perspective pop_matrix_perspective
+static inline float pop_vector_length_2(vector_float2 a) {
+    return sqrtf(pop_vector_length_squared_2(a));
+}
 
-#define matrix_float3x3_identity pop_matrix_float3x3_identity
-#define matrix_transpose pop_matrix_transpose
-#define matrix_inverse pop_matrix_inverse
+static inline vector_float2 pop_vector_normalize_2(vector_float2 a) {
+    float len = pop_vector_length_2(a);
+    return len > 0 ? (vector_float2){a.x / len, a.y / len} : (vector_float2){0, 0};
+}
 
-// Note: vector_float2/3/4 constructors use simd built-in syntax: (vector_float3){x, y, z}
+// matrix_identity is a simd constant, use it directly or via function
+static inline matrix_float4x4 pop_matrix_identity() {
+    return matrix_identity; // Use system simd constant
+}
+
+// Note: Use system simd functions directly for vector operations:
+// vector_dot, vector_cross, vector_length, vector_length_squared,
+// vector_normalize, vector_distance, matrix_transpose work on float2/3/4
+// Our pop_ prefixed functions are for float3-only operations and custom matrix functions

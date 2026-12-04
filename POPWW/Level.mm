@@ -141,7 +141,7 @@ typedef struct {
     mesh.indexBuffer = [_renderer createIndexBuffer:indices count:6];
     mesh.indexCount = 6;
     mesh.texture = [_renderer loadTextureNamed:textureName];
-    mesh.transform = matrix_identity;
+    mesh.transform = pop_matrix_identity();
     mesh.boundsMin = vector_float3(center.x - hw, center.y, center.z - hh);
     mesh.boundsMax = vector_float3(center.x + hw, center.y + 0.1, center.z + hh);
 
@@ -200,7 +200,7 @@ typedef struct {
     mesh.indexBuffer = [_renderer createIndexBuffer:indices count:6];
     mesh.indexCount = 6;
     mesh.texture = [_renderer loadTextureNamed:textureName];
-    mesh.transform = matrix_identity;
+    mesh.transform = pop_matrix_identity();
 
     return mesh;
 }
@@ -265,7 +265,7 @@ typedef struct {
     mesh.indexBuffer = [_renderer createIndexBuffer:indices count:segments * 6];
     mesh.indexCount = segments * 6;
     mesh.texture = [_renderer loadTextureNamed:textureName];
-    mesh.transform = matrix_identity;
+    mesh.transform = pop_matrix_identity();
 
     free(vertices);
     free(indices);

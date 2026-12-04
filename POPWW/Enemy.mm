@@ -330,11 +330,11 @@ typedef struct {
 }
 
 - (matrix_float4x4)getTransformMatrix {
-    matrix_float4x4 transform = matrix_identity;
+    matrix_float4x4 transform = pop_matrix_identity();
     transform.columns[3] = vector_float4(_data.position.x, _data.position.y, _data.position.z, 1);
 
     float angle = atan2f(_data.facing.x, _data.facing.z);
-    matrix_float4x4 rotY = matrix_identity;
+    matrix_float4x4 rotY = pop_matrix_identity();
     rotY.columns[0][0] = cosf(angle);
     rotY.columns[0][2] = -sinf(angle);
     rotY.columns[2][0] = sinf(angle);
@@ -342,7 +342,7 @@ typedef struct {
 
     // Scale for bosses
     float scale = _data.isBoss ? 2.0 : 1.0;
-    matrix_float4x4 scaleM = matrix_identity;
+    matrix_float4x4 scaleM = pop_matrix_identity();
     scaleM.columns[0][0] = scale;
     scaleM.columns[1][1] = scale;
     scaleM.columns[2][2] = scale;

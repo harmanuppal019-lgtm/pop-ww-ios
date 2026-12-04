@@ -90,7 +90,7 @@
     float yScale = 1.0 / tanf(fov * 0.5);
     float xScale = yScale / aspect;
 
-    _projectionMatrix = matrix_identity;
+    _projectionMatrix = pop_matrix_identity();
     _projectionMatrix.columns[0][0] = xScale;
     _projectionMatrix.columns[1][1] = yScale;
     _projectionMatrix.columns[2][2] = -(farZ + nearZ) / (farZ - nearZ);
@@ -448,7 +448,7 @@
     float yScale = 1.0 / tanf(fov * 0.5);
     float xScale = yScale / aspect;
 
-    _projectionMatrix = matrix_identity;
+    _projectionMatrix = pop_matrix_identity();
     _projectionMatrix.columns[0][0] = xScale;
     _projectionMatrix.columns[1][1] = yScale;
     _projectionMatrix.columns[2][2] = -(farZ + nearZ) / (farZ - nearZ);

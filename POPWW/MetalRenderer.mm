@@ -166,7 +166,7 @@
     float yScale = 1.0 / tanf(fov * 0.5);
     float xScale = yScale / aspect;
 
-    matrix_float4x4 projection = matrix_identity;
+    matrix_float4x4 projection = pop_matrix_identity();
     projection.columns[0][0] = xScale;
     projection.columns[1][1] = yScale;
     projection.columns[2][2] = -(farZ + nearZ) / (farZ - nearZ);
