@@ -1,6 +1,6 @@
 #import "InputManager.h"
 
-@interface InputManager ()
+@interface InputManager () <UIGestureRecognizerDelegate>
 
 @property (nonatomic) UIView *view;
 @property (nonatomic) NSMutableDictionary *activeTouches;
@@ -182,10 +182,6 @@
     _leftStick = (StickInput){0, 0};
 }
 
-@end
-
-// Gesture recognizer delegate to allow simultaneous recognition
-@interface InputManager () <UIGestureRecognizerDelegate>
 @end
 
 @implementation InputManager (Gestures)
