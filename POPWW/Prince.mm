@@ -4,38 +4,7 @@
 #import "MathUtils.h"
 #import <Metal/Metal.h>
 
-typedef enum {
-    PrinceStateIdle = 0,
-    PrinceStateRun,
-    PrinceStateWalk,
-    PrinceStateJump,
-    PrinceStateDoubleJump,
-    PrinceStateWallRun,
-    PrinceStateWallJump,
-    PrinceStateLedgeHang,
-    PrinceStateLedgeClimb,
-    PrinceStateAttack1,
-    PrinceStateAttack2,
-    PrinceStateAttack3,
-    PrinceStateBlock,
-    PrinceStateParry,
-    PrinceStateRoll,
-    PrinceStateCrouch,
-    PrinceStateSlide,
-    PrinceStateSandRewind,
-    PrinceStateSandSlow,
-    PrinceStateSandEye,
-    PrinceStateSandBlast,
-    PrinceStateDamage,
-    PrinceStateDeath,
-    PrinceStateGrab,
-    PrinceStateThrow,
-    PrinceStateSwingPole,
-    PrinceStateClimbPole,
-    PrinceStateRopeSwing,
-    PrinceStateBalance,
-    PrinceStateInteract
-} PrinceState;
+// PrinceState enum is defined in Prince.h
 
 typedef struct {
     vector_float3 position;
