@@ -1,5 +1,8 @@
 #import "MetalRenderer.h"
+#import "MathUtils.h"
 #import <MetalKit/MetalKit.h>
+
+static const NSUInteger kMaxFramesInFlight = 3;
 
 @implementation MetalRenderer {
     MTKView *_view;
@@ -7,7 +10,6 @@
     Uniforms _uniforms;
     CFTimeInterval _totalTime;
     NSUInteger _frameIndex;
-    static const NSUInteger kMaxFramesInFlight = 3;
     id<MTLBuffer> _uniformBuffers[kMaxFramesInFlight];
     dispatch_semaphore_t _frameBoundarySemaphore;
 }
@@ -93,7 +95,7 @@
 - (void)buildDepthStencil {
     MTLDepthStencilDescriptor *desc = [[MTLDepthStencilDescriptor alloc] init];
     desc.depthCompareFunction = MTLCompareFunctionLessEqual;
-    desc.isDepthWriteEnabled = YES;
+    desc.depthWriteEnabled = YES;
     _depthStencilState = [_device newDepthStencilStateWithDescriptor:desc];
 }
 
@@ -102,7 +104,7 @@
     dispatch_semaphore_wait(_frameBoundarySemaphore, DISPATCH_TIME_FOREVER);
 
     _totalTime += deltaTime;
-    _frameIndex = (_frameIndex + 1) % 3;
+    _frameIndex = (_frameIndex + 1) % kMaxFramesInFlight;
     _uniformBuffer = _uniformBuffers[_frameIndex];
 
     // Get current drawable
@@ -125,9 +127,9 @@
 
     // Add completion handler for frame pacing
     __weak typeof(self) weakSelf = self;
-    commandBuffer.completionHandler = ^(id<MTLCommandBuffer> buffer) {
+    [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
         dispatch_semaphore_signal(weakSelf->_frameBoundarySemaphore);
-    };
+    }];
 
     // Create render encoder
     id<MTLRenderCommandEncoder> encoder = [commandBuffer renderCommandEncoderWithDescriptor:renderPassDesc];
@@ -146,7 +148,7 @@
     [encoder setFragmentBuffer:_uniformBuffer offset:0 atIndex:1];
 
     // Let game engine render
-    if ([gameEngine respondsToSelector:@selector(renderWithEncoder:)]) {
+    if ([gameEngine respondsToSelector:@selector(renderWithEncoder:uniforms:)]) {
         [gameEngine renderWithEncoder:encoder uniforms:_uniforms];
     }
 
