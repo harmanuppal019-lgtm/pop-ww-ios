@@ -1,4 +1,5 @@
 #import "MetalRenderer.h"
+#import "GameEngine.h"
 #import "MathUtils.h"
 #import <MetalKit/MetalKit.h>
 
@@ -126,7 +127,7 @@ static const NSUInteger kMaxFramesInFlight = 3;
     commandBuffer.label = @"Frame Command Buffer";
 
     // Add completion handler for frame pacing
-    id __weak weakSelf = self;
+    MetalRenderer * __weak weakSelf = self;
     [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
         dispatch_semaphore_signal(weakSelf->_frameBoundarySemaphore);
     }];
@@ -148,7 +149,7 @@ static const NSUInteger kMaxFramesInFlight = 3;
     [encoder setFragmentBuffer:_uniformBuffer offset:0 atIndex:1];
 
     // Let game engine render
-    [gameEngine renderWithEncoder:encoder uniforms:_uniforms];
+    [(GameEngine *)gameEngine renderWithEncoder:encoder uniforms:_uniforms];
 
     [encoder endEncoding];
 
