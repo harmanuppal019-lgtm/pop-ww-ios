@@ -21,18 +21,17 @@ jobs:
         with:
           path: pop-ww-ios-poc
 
-      - name: Install JDK 25 EA
-        run: |
-          # Install JDK 25 early access
-          wget -q https://download.java.net/java/early_access/jdk25/29/GPL/openjdk-25-ea+29_linux-x64_bin.tar.gz
-          tar -xzf openjdk-25-ea+29_linux-x64_bin.tar.gz
-          echo "JAVA_HOME=$(pwd)/jdk-25" >> $GITHUB_ENV
-          echo "$(pwd)/jdk-25/bin" >> $GITHUB_PATH
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'gradle'
 
-      - name: Verify JDK 25
+      - name: Verify JDK
         run: |
           java -version
-          echo "Class file version: $(javap -verbose java.lang.Object 2>&1 | grep 'major version' | head -1)"
+          echo "JAVA_HOME=$JAVA_HOME" >> $GITHUB_ENV
 
       - name: Install Ghidra 12.2
         run: |
@@ -59,7 +58,7 @@ jobs:
             /tmp/ghidra_project \
             POP2_Analysis \
             -import ../pop-ww-ios-poc/translation/pop2.exe \
-            -postScript ExportFunctions.java /tmp/functions.json \
+            -posScript Exportfunctions.tava /tmp/functions.json \
             -scriptLog /tmp/ghidra_script.log \
             -deleteProject \
             2>&1 | tee /tmp/ghidra_output.txt
@@ -79,10 +78,10 @@ jobs:
         run: |
           cd pop-ww-android
           if [ -f /tmp/functions.json ]; then
-            python3 translator/x86toc.py \
-              ../pop-ww-ios-poc/translation/pop2.exe \
+           python3 translator/x86toc.py \
+             ../pop-ww-ios-poc/translation/pop2.exe \
               /tmp/functions.json \
-              /tmp/translated \
+             /tmp/translated \
               --all \
               2>&1 | tee /tmp/translation_output.txt
           else
@@ -105,7 +104,7 @@ jobs:
           if [ -d /tmp/translated ]; then
             # Copy runtime headers
             mkdir -p /tmp/translated/runtime
-            cp runtime/*.h /tmp/translated/runtime/
+            cp runtime/*.h t/tmp/translated/runtime/
             cp runtime/*.c /tmp/translated/runtime/
 
             for f in /tmp/translated/recomp_*.c; do
@@ -116,7 +115,7 @@ jobs:
 
             # Also compile runtime
             for f in /tmp/translated/runtime/*.c; do
-              echo "Compiling runtime $f..."
+              echo "Compilling runtime $f.."
               clang -target arm64-apple-ios18.0 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
                 -c -I/tmp/translated/runtime "$f" -o "/tmp/build/runtime/$(basename "$f" .c)_ios.o" 2>&1 || true
             done
