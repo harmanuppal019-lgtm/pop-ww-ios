@@ -30,11 +30,10 @@ jobs:
         with:
           path: pop-ww-ios-poc
 
-      - name: Install wgpu-native
+      - name: Initialize submodules
         run: |
           cd pop-ww-android
           git submodule update --init --recursive
-          # wgpu-native should be in third_party/wgpu
 
       - name: Set up Xcode
         run: |
@@ -53,6 +52,7 @@ jobs:
       - name: Compile host layer for iOS ARM64
         run: |
           cd pop-ww-android
+          mkdir -p build/host
           # Test compile host/*.c for iOS ARM64 (excluding platform-specific)
           for f in host/*.c; do
             echo "Compiling $f..."
@@ -65,8 +65,11 @@ jobs:
           cd pop-ww-android
           # Check if wgpu-native has Metal backend
           if [ -d third_party/wgpu ]; then
+            echo "=== wgpu-native found ==="
             find third_party/wgpu -name "*.h" | xargs grep -l "metal\|MTL\|CAMetal" 2>/dev/null | head -10
             find third_party/wgpu -name "*.c" -o -name "*.cpp" | xargs grep -l "wgpuInstanceCreateSurface\|metal" 2>/dev/null | head -10
+          else
+            echo "third_party/wgpu not found"
           fi
 
       - name: Upload compilation logs
@@ -95,6 +98,11 @@ jobs:
         with:
           path: pop-ww-ios-poc
 
+      - name: Initialize submodules
+        run: |
+          cd pop-ww-android
+          git submodule update --init --recursive
+
       - name: Set up Xcode
         run: |
           sudo xcode-select -s /Applications/Xcode_16.0.app
@@ -113,12 +121,34 @@ jobs:
             echo "=== wgpu.h surface creation ==="
             grep -A 5 "wgpuInstanceCreateSurface" third_party/wgpu/include/wgpu/wgpu.h 2>/dev/null || echo "Not found in headers"
           else
-            echo "third_party/wgpu not found - need to init submodules"
-            git submodule update --init --recursive
+            echo "third_party/wgpu not found"
           fi
 
       - name: Test native Metal renderer minimal example
         run: |
+          # Create a simple Metal shader file for the default library test
+          cat > /tmp/Shaders.metal << 'EOF'
+          #include <metal_stdlib>
+          using namespace metal;
+
+          vertex float4 vertex_main(uint vertexID [[vertex_id]]) {
+              float4 positions[3] = {
+                  float4(-1, -1, 0, 1),
+                  float4( 1, -1, 0, 1),
+                  float4( 0,  1, 0, 1)
+              };
+              return positions[vertexID];
+          }
+
+          fragment float4 fragment_main() {
+              return float4(1, 0, 0, 1);
+          }
+          EOF
+
+          # Compile the shader to a metallib
+          xcrun -sdk macosx metal -c /tmp/Shaders.metal -o /tmp/Shaders.air
+          xcrun -sdk macosx metallib /tmp/Shaders.air -o /tmp/Shaders.metallib
+
           cat > /tmp/metal_test.m << 'EOF'
           #import <Metal/Metal.h>
           #import <QuartzCore/QuartzCore.h>
@@ -144,28 +174,35 @@ jobs:
                   }
                   printf("SUCCESS: Command queue created\n");
 
-                  // Try to create a render pipeline
-                  id<MTLLibrary> library = [device newDefaultLibrary];
+                  // Load default library from compiled metallib
+                  NSError *error = nil;
+                  id<MTLLibrary> library = [device newLibraryWithFile:@"/tmp/Shaders.metallib" error:&error];
                   if (!library) {
-                      printf("FAIL: No default library\n");
+                      printf("FAIL: No library: %s\n", [[error localizedDescription] UTF8String]);
                       return 1;
                   }
+                  printf("SUCCESS: Library loaded\n");
 
                   id<MTLFunction> vertexFn = [library newFunctionWithName:@"vertex_main"];
                   id<MTLFunction> fragmentFn = [library newFunctionWithName:@"fragment_main"];
+
+                  if (!vertexFn || !fragmentFn) {
+                      printf("FAIL: Functions not found\n");
+                      return 1;
+                  }
+                  printf("SUCCESS: Functions found\n");
 
                   MTLRenderPipelineDescriptor *desc = [[MTLRenderPipelineDescriptor alloc] init];
                   desc.vertexFunction = vertexFn;
                   desc.fragmentFunction = fragmentFn;
                   desc.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
 
-                  NSError *error = nil;
                   id<MTLRenderPipelineState> pipeline = [device newRenderPipelineStateWithDescriptor:desc error:&error];
                   if (!pipeline) {
                       printf("Pipeline error: %s\n", [[error localizedDescription] UTF8String]);
-                  } else {
-                      printf("SUCCESS: Pipeline state created\n");
+                      return 1;
                   }
+                  printf("SUCCESS: Pipeline state created\n");
 
                   printf("All Metal basics work!\n");
                   return 0;
