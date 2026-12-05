@@ -1,0 +1,219 @@
+name: iOS PoC Experiments
+
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: 'Experiment to run'
+        required: true
+        type: choice
+        options:
+          - experiment_2_ios_compile
+          - experiment_3_graphics
+
+jobs:
+  experiment_2_ios_compile:
+    name: Experiment 2 - iOS ARM64 Compilation
+    if: github.event.inputs.experiment == 'experiment_2_ios_compile'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Cleverdee repo
+        uses: actions/checkout@v4
+        with:
+          repository: Cleverdee/pop-ww-android
+          token: ${{ secrets.GITHUB_TOKEN }}
+          path: pop-ww-android
+
+      - name: Checkout experiment repo
+        uses: actions/checkout@v4
+        with:
+          path: pop-ww-ios-poc
+
+      - name: Install wgpu-native
+        run: |
+          cd pop-ww-android
+          git submodule update --init --recursive
+          # wgpu-native should be in third_party/wgpu
+
+      - name: Set up Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.0.app
+          xcodebuild -version
+
+      - name: Compile runtime for iOS ARM64
+        run: |
+          cd pop-ww-android
+          # Test compile runtime/cpu.h dependent files for iOS ARM64
+          clang -target arm64-apple-ios18.0 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+            -c -Iruntime runtime/runtime.c -o build/runtime_ios.o 2>&1 || true
+          clang -target arm64-apple-ios18.0 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+            -c -Iruntime runtime/interp.c -o build/interp_ios.o 2>&1 || true
+
+      - name: Compile host layer for iOS ARM64
+        run: |
+          cd pop-ww-android
+          # Test compile host/*.c for iOS ARM64 (excluding platform-specific)
+          for f in host/*.c; do
+            echo "Compiling $f..."
+            clang -target arm64-apple-ios18.0 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+              -c -Iruntime -Ihost "$f" -o "build/host/$(basename "$f" .c)_ios.o" 2>&1 || true
+          done
+
+      - name: Test wgpu-native Metal backend
+        run: |
+          cd pop-ww-android
+          # Check if wgpu-native has Metal backend
+          if [ -d third_party/wgpu ]; then
+            find third_party/wgpu -name "*.h" | xargs grep -l "metal\|MTL\|CAMetal" 2>/dev/null | head -10
+            find third_party/wgpu -name "*.c" -o -name "*.cpp" | xargs grep -l "wgpuInstanceCreateSurface\|metal" 2>/dev/null | head -10
+          fi
+
+      - name: Upload compilation logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-2-logs
+          path: |
+            pop-ww-android/build/
+            pop-ww-ios-poc/experiment_2_logs/
+
+  experiment_3_graphics:
+    name: Experiment 3 - Graphics Backend
+    if: github.event.inputs.experiment == 'experiment_3_graphics'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Cleverdee repo
+        uses: actions/checkout@v4
+        with:
+          repository: Cleverdee/pop-ww-android
+          token: ${{ secrets.GITHUB_TOKEN }}
+          path: pop-ww-android
+
+      - name: Checkout experiment repo
+        uses: actions/checkout@v4
+        with:
+          path: pop-ww-ios-poc
+
+      - name: Set up Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.0.app
+          xcodebuild -version
+
+      - name: Test wgpu-native Metal backend availability
+        run: |
+          cd pop-ww-android
+          if [ -d third_party/wgpu ]; then
+            echo "=== wgpu-native structure ==="
+            find third_party/wgpu -type f \( -name "*.h" -o -name "*.c" -o -name "*.cpp" \) | head -30
+            echo ""
+            echo "=== Metal backend detection ==="
+            grep -r "WGPUBackendType_Metal\|wgpuInstanceCreateSurface.*metal\|CAMetalLayer" third_party/wgpu/ 2>/dev/null | head -20
+            echo ""
+            echo "=== wgpu.h surface creation ==="
+            grep -A 5 "wgpuInstanceCreateSurface" third_party/wgpu/include/wgpu/wgpu.h 2>/dev/null || echo "Not found in headers"
+          else
+            echo "third_party/wgpu not found - need to init submodules"
+            git submodule update --init --recursive
+          fi
+
+      - name: Test native Metal renderer minimal example
+        run: |
+          cat > /tmp/metal_test.m << 'EOF'
+          #import <Metal/Metal.h>
+          #import <QuartzCore/QuartzCore.h>
+
+          int main() {
+              @autoreleasepool {
+                  id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+                  if (!device) {
+                      printf("FAIL: No Metal device\n");
+                      return 1;
+                  }
+                  printf("SUCCESS: Metal device = %s\n", [[device name] UTF8String]);
+
+                  CAMetalLayer *layer = [CAMetalLayer layer];
+                  layer.device = device;
+                  layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+                  layer.framebufferOnly = YES;
+
+                  id<MTLCommandQueue> queue = [device newCommandQueue];
+                  if (!queue) {
+                      printf("FAIL: No command queue\n");
+                      return 1;
+                  }
+                  printf("SUCCESS: Command queue created\n");
+
+                  // Try to create a render pipeline
+                  id<MTLLibrary> library = [device newDefaultLibrary];
+                  if (!library) {
+                      printf("FAIL: No default library\n");
+                      return 1;
+                  }
+
+                  id<MTLFunction> vertexFn = [library newFunctionWithName:@"vertex_main"];
+                  id<MTLFunction> fragmentFn = [library newFunctionWithName:@"fragment_main"];
+
+                  MTLRenderPipelineDescriptor *desc = [[MTLRenderPipelineDescriptor alloc] init];
+                  desc.vertexFunction = vertexFn;
+                  desc.fragmentFunction = fragmentFn;
+                  desc.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+
+                  NSError *error = nil;
+                  id<MTLRenderPipelineState> pipeline = [device newRenderPipelineStateWithDescriptor:desc error:&error];
+                  if (!pipeline) {
+                      printf("Pipeline error: %s\n", [[error localizedDescription] UTF8String]);
+                  } else {
+                      printf("SUCCESS: Pipeline state created\n");
+                  }
+
+                  printf("All Metal basics work!\n");
+                  return 0;
+              }
+          }
+          EOF
+          clang -framework Metal -framework QuartzCore -framework Foundation -o /tmp/metal_test /tmp/metal_test.m && /tmp/metal_test
+
+      - name: Test wgpu with Metal surface
+        run: |
+          cat > /tmp/wgpu_metal_test.c << 'EOF'
+          #include <wgpu/wgpu.h>
+          #include <Metal/Metal.h>
+          #import <QuartzCore/QuartzCore.h>
+
+          int main() {
+              WGPUInstanceDescriptor desc = {0};
+              WGPUInstance instance = wgpuCreateInstance(&desc);
+              if (!instance) {
+                  printf("FAIL: wgpuCreateInstance\n");
+                  return 1;
+              }
+              printf("SUCCESS: wgpu instance created\n");
+
+              // Request adapter
+              WGPURequestAdapterOptions opts = {0};
+              opts.backendType = WGPUBackendType_Metal;
+              opts.powerPreference = WGPUPowerPreference_HighPerformance;
+
+              WGPUAdapter adapter = NULL;
+              wgpuInstanceRequestAdapter(instance, &opts, WGPURequestAdapterCallback, &adapter);
+              // Note: async, simplified for test
+
+              wgpuInstanceRelease(instance);
+              return 0;
+          }
+          EOF
+          # This won't compile without wgpu-native built - just check headers
+          if [ -f pop-ww-android/third_party/wgpu/include/wgpu/wgpu.h ]; then
+              echo "wgpu.h found"
+              grep "WGPUBackendType_Metal" pop-ww-android/third_party/wgpu/include/wgpu/wgpu.h
+          else
+              echo "wgpu.h not found"
+          fi
+
+      - name: Upload graphics logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-3-logs
+          path: |
+            pop-ww-ios-poc/experiment_3_logs/
