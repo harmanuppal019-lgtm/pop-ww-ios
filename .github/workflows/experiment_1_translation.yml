@@ -1,0 +1,140 @@
+name: Experiment 1 - Ghidra Translation Pipeline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  translate:
+    name: Translate pop2.exe with Ghidra + x86toc.py
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Cleverdee repo
+        uses: actions/checkout@v4
+        with:
+          repository: Cleverdee/pop-ww-android
+          token: ${{ secrets.GITHUB_TOKEN }}
+          path: pop-ww-android
+
+      - name: Checkout experiment repo (for pop2.exe)
+        uses: actions/checkout@v4
+        with:
+          path: pop-ww-ios-poc
+
+      - name: Install JDK 25 EA
+        run: |
+          # Install JDK 25 early access
+          wget -q https://download.java.net/java/early_access/jdk25/29/GPL/openjdk-25-ea+29_linux-x64_bin.tar.gz
+          tar -xzf openjdk-25-ea+29_linux-x64_bin.tar.gz
+          echo "JAVA_HOME=$(pwd)/jdk-25" >> $GITHUB_ENV
+          echo "$(pwd)/jdk-25/bin" >> $GITHUB_PATH
+
+      - name: Verify JDK 25
+        run: |
+          java -version
+          echo "Class file version: $(javap -verbose java.lang.Object 2>&1 | grep 'major version' | head -1)"
+
+      - name: Install Ghidra 12.2
+        run: |
+          wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          unzip -q ghidra_12.2_PUBLIC_20261016.zip
+          echo "GHIDRA_HOME=$(pwd)/ghidra_12.2_PUBLIC" >> $GITHUB_ENV
+
+      - name: Install Python dependencies
+        run: |
+          pip install pefile capstone
+
+      - name: Run Ghidra Headless Analysis with ExportFunctions
+        run: |
+          cd pop-ww-android
+          export JAVA_HOME=$JAVA_HOME
+          export PATH=$JAVA_HOME/bin:$PATH
+
+          # Copy the ExportFunctions script to Ghidra scripts directory
+          mkdir -p $GHIDRA_HOME/Ghidra/Scripts/Recomp
+          cp ghidra/ExportFunctions.java $GHIDRA_HOME/Ghidra/Scripts/Recomp/
+
+          # Run Ghidra headless analyzer
+          $GHIDRA_HOME/support/analyzeHeadless \
+            /tmp/ghidra_project \
+            POP2_Analysis \
+            -import ../pop-ww-ios-poc/translation/pop2.exe \
+            -postScript ExportFunctions.java /tmp/functions.json \
+            -scriptLog /tmp/ghidra_script.log \
+            -deleteProject \
+            2>&1 | tee /tmp/ghidra_output.txt
+
+      - name: Check Ghidra Output
+        run: |
+          echo "=== Ghidra Output ==="
+          cat /tmp/ghidra_output.txt
+          echo ""
+          echo "=== Script Log ==="
+          cat /tmp/ghidra_script.log 2>/dev/null || echo "No script log"
+          echo ""
+          echo "=== Generated functions.json ==="
+          head -50 /tmp/functions.json 2>/dev/null || echo "functions.json not found"
+
+      - name: Run x86toc.py Translator
+        run: |
+          cd pop-ww-android
+          if [ -f /tmp/functions.json ]; then
+            python3 translator/x86toc.py \
+              ../pop-ww-ios-poc/translation/pop2.exe \
+              /tmp/functions.json \
+              /tmp/translated \
+              --all \
+              2>&1 | tee /tmp/translation_output.txt
+          else
+            echo "functions.json not found, skipping translation"
+            exit 1
+          fi
+
+      - name: Check Translation Output
+        run: |
+          echo "=== Translation Output ==="
+          cat /tmp/translation_output.txt
+          echo ""
+          echo "=== Generated Files ==="
+          ls -la /tmp/translated/ 2>/dev/null || echo "No translated directory"
+
+      - name: Compile Generated C for iOS ARM64
+        run: |
+          cd pop-ww-android
+          echo "=== Attempting iOS ARM64 compilation of generated code ==="
+          if [ -d /tmp/translated ]; then
+            # Copy runtime headers
+            mkdir -p /tmp/translated/runtime
+            cp runtime/*.h /tmp/translated/runtime/
+            cp runtime/*.c /tmp/translated/runtime/
+
+            for f in /tmp/translated/recomp_*.c; do
+              echo "Compiling $f..."
+              clang -target arm64-apple-ios18.0 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+                -c -I/tmp/translated/runtime -I/tmp/translated "$f" -o "/tmp/build/$(basename "$f" .c)_ios.o" 2>&1 || true
+            done
+
+            # Also compile runtime
+            for f in /tmp/translated/runtime/*.c; do
+              echo "Compiling runtime $f..."
+              clang -target arm64-apple-ios18.0 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+                -c -I/tmp/translated/runtime "$f" -o "/tmp/build/runtime/$(basename "$f" .c)_ios.o" 2>&1 || true
+            done
+
+            echo "=== Compilation Results ==="
+            ls -la /tmp/build/ 2>/dev/null || echo "No build directory"
+          else
+            echo "No translated directory found"
+          fi
+
+      - name: Upload Translation Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-1-translation
+          path: |
+            /tmp/functions.json
+            /tmp/translated/
+            /tmp/ghidra_output.txt
+            /tmp/translation_output.txt
+            /tmp/build/
+          if-no-files-found: warn
