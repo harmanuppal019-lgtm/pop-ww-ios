@@ -391,32 +391,22 @@ jobs:
           cd .
           mkdir -p build/device/PopWW.app/Frameworks
           mkdir -p build/device/PopWW.app/Resources
-          cat > build/device/PopWW.app/Info.plist << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key>
-    <string>PopWW</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.experiment.popww</string>
-    <key>CFBundleName</key>
-    <string>Prince of Persia WW</string>
-    <key>CFBundleVersion</key>
-    <string>1.0</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
-    <key>LSRequiresIPhoneOS</key>
-    <true/>
-    <key>UIRequiredDeviceCapabilities</key>
-    <array><string>arm64</string></array>
-    <key>UISupportedInterfaceOrientations</key>
-    <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-    <key>MinimumOSVersion</key>
-    <string>17.0</string>
-</dict>
-</plist>
-EOF
+          python3 -c "
+import plistlib
+plist = {
+    'CFBundleExecutable': 'PopWW',
+    'CFBundleIdentifier': 'com.experiment.popww',
+    'CFBundleName': 'Prince of Persia WW',
+    'CFBundleVersion': '1.0',
+    'CFBundleShortVersionString': '1.0',
+    'LSRequiresIPhoneOS': True,
+    'UIRequiredDeviceCapabilities': ['arm64'],
+    'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
+    'MinimumOSVersion': '17.0'
+}
+with open('build/device/PopWW.app/Info.plist', 'wb') as f:
+    plistlib.dump(plist, f)
+" 
           echo "APPL????" > build/device/PopWW.app/PkgInfo
 
       - name: Package device IPA
@@ -814,32 +804,22 @@ EOF
           cd .
           mkdir -p build/simulator/PopWW.app/Frameworks
           mkdir -p build/simulator/PopWW.app/Resources
-          cat > build/simulator/PopWW.app/Info.plist << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key>
-    <string>PopWW</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.experiment.popww</string>
-    <key>CFBundleName</key>
-    <string>Prince of Persia WW</string>
-    <key>CFBundleVersion</key>
-    <string>1.0</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
-    <key>LSRequiresIPhoneOS</key>
-    <true/>
-    <key>UIRequiredDeviceCapabilities</key>
-    <array><string>arm64</string></array>
-    <key>UISupportedInterfaceOrientations</key>
-    <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-    <key>MinimumOSVersion</key>
-    <string>17.0</string>
-</dict>
-</plist>
-EOF
+          python3 -c "
+import plistlib
+plist = {
+    'CFBundleExecutable': 'PopWW',
+    'CFBundleIdentifier': 'com.experiment.popww',
+    'CFBundleName': 'Prince of Persia WW',
+    'CFBundleVersion': '1.0',
+    'CFBundleShortVersionString': '1.0',
+    'LSRequiresIPhoneOS': True,
+    'UIRequiredDeviceCapabilities': ['arm64'],
+    'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
+    'MinimumOSVersion': '17.0'
+}
+with open('build/simulator/PopWW.app/Info.plist', 'wb') as f:
+    plistlib.dump(plist, f)
+" 
           echo "APPL????" > build/simulator/PopWW.app/PkgInfo
 
       - name: Run on iOS Simulator (CRT boot test)
