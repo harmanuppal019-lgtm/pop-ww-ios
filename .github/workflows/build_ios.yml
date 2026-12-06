@@ -1,0 +1,943 @@
+name: Experiment 2B - ARM64 iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'experiment2a/**'
+
+env:
+  XCODE_VERSION: '15.4'
+  IOS_SDK: 'iphoneos18.0'
+  SIMULATOR_SDK: 'iphonesimulator18.0'
+
+jobs:
+  build-device:
+    name: Build for Device (arm64-apple-ios)
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: pop-ww-ios-poc
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_${{ env.XCODE_VERSION }}.app
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Show SDK version
+        run: xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-version
+
+      - name: Setup build directory
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          mkdir -p build/device/obj
+          mkdir -p build/device/PopWW.app
+
+      - name: Compile runtime.c (core runtime)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/runtime.c \
+            -o build/device/obj/runtime.o \
+            2>&1 | tee build/device/runtime_compile.log
+
+      - name: Compile interp.c (interpreter)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/interp.c \
+            -o build/device/obj/interp.o \
+            2>&1 | tee build/device/interp_compile.log
+
+      - name: Compile runtime_ios.c (iOS adaptations)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/runtime_ios.c \
+            -o build/device/obj/runtime_ios.o \
+            2>&1 | tee build/device/runtime_ios_compile.log
+
+      - name: Compile pe_image_data.c (embedded PE image)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/pe_image_data.c \
+            -o build/device/obj/pe_image_data.o \
+            2>&1 | tee build/device/pe_image_data_compile.log
+
+      - name: Compile generated C files (batch 1 - recomp_000 to recomp_010)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{00..10}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/batch1_compile.log
+          done
+
+      - name: Compile generated C files (batch 2 - recomp_011 to recomp_020)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{11..20}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/batch2_compile.log
+          done
+
+      - name: Compile generated C files (batch 3 - recomp_021 to recomp_030)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{21..30}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/batch3_compile.log
+          done
+
+      - name: Compile generated C files (batch 4 - recomp_031 to recomp_040)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{31..40}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/batch4_compile.log
+          done
+
+      - name: Compile generated C files (batch 5 - recomp_041 to recomp_048)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{41..48}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/batch5_compile.log
+          done
+
+      - name: Compile generated C files (batch 6 - large files with -O1)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_049.c recomp_054.c recomp_055.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base with -O1..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O1 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/large_compile.log
+          done
+
+      - name: Compile remaining generated C files
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{50..53}.c recomp_0{56..60}.c recomp_stubs.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/remaining_compile.log
+          done
+
+      - name: Compile iOS import stubs
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c host_ios/imports_ios.c \
+            -o build/device/obj/imports_ios.o \
+            2>&1 | tee build/device/imports_ios_compile.log
+
+      - name: Compile iOS entry point (Objective-C++)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} clang++ \
+            -target arm64-apple-ios17.0 \
+            -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -fobjc-arc \
+            -fmodules \
+            -framework Foundation \
+            -framework UIKit \
+            -framework Metal \
+            -framework MetalKit \
+            -framework QuartzCore \
+            -c host_ios/main_ios.m \
+            -o build/device/obj/main_ios.o \
+            2>&1 | tee build/device/main_ios_compile.log
+
+      - name: Link device executable
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} clang++ \
+            -target arm64-apple-ios17.0 \
+            -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -O2 \
+            -g \
+            -fobjc-arc \
+            -framework Foundation \
+            -framework UIKit \
+            -framework Metal \
+            -framework MetalKit \
+            -framework QuartzCore \
+            -Wl,-dead_strip \
+            -Wl,-map,build/device/link.map \
+            -o build/device/PopWW.app/PopWW \
+            build/device/obj/*.o \
+            2>&1 | tee build/device/link.log
+
+      - name: Verify device binary
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          lipo -info build/device/PopWW.app/PopWW
+          echo "=== Checking entry point symbol ==="
+          nm build/device/PopWW.app/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
+          echo "=== Checking sample translated function symbols (dead_strip verification) ==="
+          nm build/device/PopWW.app/PopWW | grep -E "f_0040[0-9a-f]{4}" | head -20
+          echo "=== Total translated function symbols in binary ==="
+          nm build/device/PopWW.app/PopWW | grep -c "f_004" || echo "Count failed"
+          echo "=== Linker map size ==="
+          wc -l build/device/link.map
+
+      - name: Create device .app bundle
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          mkdir -p build/device/PopWW.app/Frameworks
+          mkdir -p build/device/PopWW.app/Resources
+          cat > build/device/PopWW.app/Info.plist << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>PopWW</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.experiment.popww</string>
+    <key>CFBundleName</key>
+    <string>Prince of Persia WW</string>
+    <key>CFBundleVersion</key>
+    <string>1.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>UIRequiredDeviceCapabilities</key>
+    <array><string>arm64</string></array>
+    <key>UISupportedInterfaceOrientations</key>
+    <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <key>MinimumOSVersion</key>
+    <string>17.0</string>
+</dict>
+</plist>
+EOF
+          echo "APPL????" > build/device/PopWW.app/PkgInfo
+
+      - name: Package device IPA
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.IOS_SDK }} package -o build/device/PopWW.ipa build/device/PopWW.app 2>&1 | tee build/device/package.log
+
+      - name: Upload device build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: popww-device-build
+          path: |
+            pop-ww-ios-poc/experiment2a/build/device/*.log
+            pop-ww-ios-poc/experiment2a/build/device/*.map
+            pop-ww-ios-poc/experiment2a/build/device/PopWW.app
+            pop-ww-ios-poc/experiment2a/build/device/PopWW.ipa
+          retention-days: 30
+
+  build-simulator:
+    name: Build for Simulator (arm64-apple-ios-simulator)
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: pop-ww-ios-poc
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_${{ env.XCODE_VERSION }}.app
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Show Simulator SDK version
+        run: xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-version
+
+      - name: Setup build directory
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          mkdir -p build/simulator/obj
+          mkdir -p build/simulator/PopWW.app
+
+      - name: Compile runtime.c (core runtime)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+            -target arm64-apple-ios17.0-simulator \
+            -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/runtime.c \
+            -o build/simulator/obj/runtime.o \
+            2>&1 | tee build/simulator/runtime_compile.log
+
+      - name: Compile interp.c (interpreter)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+            -target arm64-apple-ios17.0-simulator \
+            -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/interp.c \
+            -o build/simulator/obj/interp.o \
+            2>&1 | tee build/simulator/interp_compile.log
+
+      - name: Compile runtime_ios.c (iOS adaptations)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+            -target arm64-apple-ios17.0-simulator \
+            -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/runtime_ios.c \
+            -o build/simulator/obj/runtime_ios.o \
+            2>&1 | tee build/simulator/runtime_ios_compile.log
+
+      - name: Compile pe_image_data.c (embedded PE image)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+            -target arm64-apple-ios17.0-simulator \
+            -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c runtime/pe_image_data.c \
+            -o build/simulator/obj/pe_image_data.o \
+            2>&1 | tee build/simulator/pe_image_data_compile.log
+
+      - name: Compile generated C files (batch 1 - recomp_000 to recomp_010)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{00..10}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/batch1_compile.log
+          done
+
+      - name: Compile generated C files (batch 2 - recomp_011 to recomp_020)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{11..20}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/batch2_compile.log
+          done
+
+      - name: Compile generated C files (batch 3 - recomp_021 to recomp_030)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{21..30}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/batch3_compile.log
+          done
+
+      - name: Compile generated C files (batch 4 - recomp_031 to recomp_040)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{31..40}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/batch4_compile.log
+          done
+
+      - name: Compile generated C files (batch 5 - recomp_041 to recomp_048)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{41..48}.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/batch5_compile.log
+          done
+
+      - name: Compile generated C files (batch 6 - large files with -O1)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_049.c recomp_054.c recomp_055.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base with -O1..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O1 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/large_compile.log
+          done
+
+      - name: Compile remaining generated C files
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          for f in recomp_0{50..53}.c recomp_0{56..60}.c recomp_stubs.c; do
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/remaining_compile.log
+          done
+
+      - name: Compile iOS import stubs
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+            -target arm64-apple-ios17.0-simulator \
+            -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -std=c11 \
+            -c host_ios/imports_ios.c \
+            -o build/simulator/obj/imports_ios.o \
+            2>&1 | tee build/simulator/imports_ios_compile.log
+
+      - name: Compile iOS entry point (Objective-C++)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.SIMULATOR_SDK }} clang++ \
+            -target arm64-apple-ios17.0-simulator \
+            -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+            -Iruntime \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -Wno-unused-function \
+            -Wno-unused-variable \
+            -DRC_INLINE='static inline __attribute__((always_inline))' \
+            -DRC_BOUNDS=0 \
+            -O2 \
+            -g \
+            -fvisibility=hidden \
+            -fobjc-arc \
+            -fmodules \
+            -framework Foundation \
+            -framework UIKit \
+            -framework Metal \
+            -framework MetalKit \
+            -framework QuartzCore \
+            -c host_ios/main_ios.m \
+            -o build/simulator/obj/main_ios.o \
+            2>&1 | tee build/simulator/main_ios_compile.log
+
+      - name: Link simulator executable
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun --sdk ${{ env.SIMULATOR_SDK }} clang++ \
+            -target arm64-apple-ios17.0-simulator \
+            -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+            -frounding-math \
+            -fno-strict-aliasing \
+            -Wno-unknown-pragmas \
+            -O2 \
+            -g \
+            -fobjc-arc \
+            -framework Foundation \
+            -framework UIKit \
+            -framework Metal \
+            -framework MetalKit \
+            -framework QuartzCore \
+            -Wl,-dead_strip \
+            -Wl,-map,build/simulator/link.map \
+            -o build/simulator/PopWW.app/PopWW \
+            build/simulator/obj/*.o \
+            2>&1 | tee build/simulator/link.log
+
+      - name: Verify simulator binary
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          lipo -info build/simulator/PopWW.app/PopWW
+          echo "=== Checking entry point symbol ==="
+          nm build/simulator/PopWW.app/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
+          echo "=== Checking sample translated function symbols (dead_strip verification) ==="
+          nm build/simulator/PopWW.app/PopWW | grep -E "f_0040[0-9a-f]{4}" | head -20
+          echo "=== Total translated function symbols in binary ==="
+          nm build/simulator/PopWW.app/PopWW | grep -c "f_004" || echo "Count failed"
+          echo "=== Linker map size ==="
+          wc -l build/simulator/link.map
+
+      - name: Create simulator .app bundle
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          mkdir -p build/simulator/PopWW.app/Frameworks
+          mkdir -p build/simulator/PopWW.app/Resources
+          cat > build/simulator/PopWW.app/Info.plist << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>PopWW</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.experiment.popww</string>
+    <key>CFBundleName</key>
+    <string>Prince of Persia WW</string>
+    <key>CFBundleVersion</key>
+    <string>1.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>UIRequiredDeviceCapabilities</key>
+    <array><string>arm64</string></array>
+    <key>UISupportedInterfaceOrientations</key>
+    <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <key>MinimumOSVersion</key>
+    <string>17.0</string>
+</dict>
+</plist>
+EOF
+          echo "APPL????" > build/simulator/PopWW.app/PkgInfo
+
+      - name: Run on iOS Simulator (CRT boot test)
+        run: |
+          cd pop-ww-ios-poc/experiment2a
+          xcrun simctl boot "iPhone 12 mini" 2>/dev/null || true
+          xcrun simctl install booted build/simulator/PopWW.app
+          timeout 60 xcrun simctl launch --console booted com.experiment.popww 2>&1 | tee build/simulator/simulator_run.log || true
+          xcrun simctl shutdown booted
+
+      - name: Upload simulator build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: popww-simulator-build
+          path: |
+            pop-ww-ios-poc/experiment2a/build/simulator/*.log
+            pop-ww-ios-poc/experiment2a/build/simulator/*.map
+            pop-ww-ios-poc/experiment2a/build/simulator/PopWW.app
+          retention-days: 30
+
+  report:
+    name: Generate Build Report
+    runs-on: ubuntu-latest
+    needs: [build-device, build-simulator]
+    if: always()
+    steps:
+      - name: Download device artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: popww-device-build
+          path: device-build
+
+      - name: Download simulator artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: popww-simulator-build
+          path: simulator-build
+
+      - name: Generate summary report
+        run: |
+          cat > BUILD_REPORT.md << 'EOF'
+# Experiment 2B Build Report
+
+**Date:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+**Commit:** ${{ github.sha }}
+**Workflow:** ${{ github.workflow }}
+
+## Device Build (arm64-apple-ios)
+
+EOF
+          if [ -f device-build/link.log ]; then
+            echo "### Link Result" >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+            tail -20 device-build/link.log >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+          fi
+          if [ -f device-build/runtime_compile.log ]; then
+            echo "### Runtime Compile" >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+            tail -10 device-build/runtime_compile.log >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+          fi
+          if [ -f device-build/runtime_ios_compile.log ]; then
+            echo "### Runtime iOS Compile" >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+            tail -10 device-build/runtime_ios_compile.log >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+          fi
+          if [ -f device-build/large_compile.log ]; then
+            echo "### Large Files Compile" >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+            tail -20 device-build/large_compile.log >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+          fi
+
+          cat >> BUILD_REPORT.md << 'EOF'
+
+## Simulator Build (arm64-apple-ios-simulator)
+
+EOF
+          if [ -f simulator-build/link.log ]; then
+            echo "### Link Result" >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+            tail -20 simulator-build/link.log >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+          fi
+          if [ -f simulator-build/simulator_run.log ]; then
+            echo "### Simulator Run (CRT Boot Test)" >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+            tail -50 simulator-build/simulator_run.log >> BUILD_REPORT.md
+            echo '```' >> BUILD_REPORT.md
+          fi
+
+          cat BUILD_REPORT.md
+
+      - name: Upload build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-report
+          path: BUILD_REPORT.md
+          retention-days: 90

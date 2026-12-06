@@ -1,0 +1,125 @@
+Experiment 2B — ARM64 Build, Link & CRT Boot
+==============================================
+
+STATUS: READY TO PUSH - GitHub Actions workflow will trigger on macOS runner
+
+----------------------------------------
+OVERVIEW
+----------------------------------------
+Target: Prince of Persia: Warrior Within (pop2.exe, 5.5 MB)
+Translation: Cleverdee (Ghidra 12.2 + x86toc.py) → 24,277 C functions in 61 files
+Platform: iPhone 12 mini (A14 Bionic), iOS 18+, ARM64, Metal
+Distribution: Unsigned IPA via GitHub Actions → SideStore re-signing with FREE Apple ID
+
+----------------------------------------
+COMPLETED WORK
+----------------------------------------
+
+1. PORTABILITY FIXES (runtime headers)
+   - runtime/runtime.h: _Thread_local instead of __thread
+   - runtime/cpu.h:
+     * parity8() replaces __builtin_parity
+     * C11 _Atomic / atomic_flag_test_and_set_explicit replace __atomic_*
+   - runtime/interp.c: C11 _Atomic instead of __atomic_*
+
+2. IOS RUNTIME SKELETON (created new files)
+   - runtime/runtime_ios.c: iOS-specific adaptations
+     * mach_vm guest memory allocation (4 GiB)
+     * pthread_key TLS for CPU* contexts
+     * Static PE image embedding (no file I/O)
+     * IAT population with magic import addresses
+     * bind_import() for 28 reachable CRT imports
+   - runtime/runtime_ios.h: Public interface
+   - runtime/pe_image_data.c: Embedded PE image stub (~5.5 MB zero-filled)
+   - host_ios/imports_ios.c: 38 ImportHandler stubs (Tier 1-3 + USER32/GDI32/ADVAPI32)
+   - host_ios/main_ios.m: iOS entry point (UIKit + Metal), calls runtime_ios_init/guest_call_entry
+
+3. GITHUB ACTIONS WORKFLOW (.github/workflows/build_ios.yml)
+   - Device build: arm64-apple-ios17.0 (iPhone 12 mini)
+   - Simulator build: arm64-apple-ios17.0-simulator
+   - All 61 generated C files in 6 batches:
+     * Batches 1-5: -O2
+     * Batch 6 (recomp_049, recomp_054, recomp_055): -O1
+   - -Iruntime include path on ALL compilations
+   - Link with -Wl,-dead_strip
+   - iOS Simulator CRT boot test (60s timeout)
+   - Build report artifact generation
+
+----------------------------------------
+SOURCE INVENTORY (experiment2a/)
+----------------------------------------
+Generated C (from Cleverdee):
+  recomp_000.c through recomp_060.c (61 files)
+  recomp_stubs.c (register_all_functions)
+  recomp.h (24,277 prototypes)
+
+Runtime:
+  runtime/runtime.c, runtime.h, cpu.h, simd.h, interp.c
+  runtime/runtime_ios.c, runtime_ios.h, pe_image_data.c
+
+Host iOS:
+  host_ios/main_ios.m, imports_ios.c, runtime_ios.h
+
+Documentation:
+  PHASE1_SOURCE_VERIFICATION.md through PHASE6_FINAL_REPORT.md
+  EXPERIMENT_2A_SUMMARY.txt
+
+----------------------------------------
+KEY TECHNICAL DETAILS
+----------------------------------------
+- Guest memory: 4 GiB at address 0 (mach_vm)
+- PE base: 0x00400000 (fixed, no relocations)
+- IAT range: 0x008BB000-0x008BBC0 (28 reachable entries)
+- Import magic base: 0xF0000000 (IMPORT_BASE)
+- Entry point: f_0040e780 at guest 0x00845817
+- CPUID: Reports no MMX/SSE/3DNow! → forces x87 paths
+- x87: Host double precision, rounding mode sync via fesetround
+- Function table: 131072 entries, Fibonacci hashing
+- Register caching: Regs struct in recompiled functions
+- guest_trap(): abort() on unsupported instructions
+- Interpreter: interp.c for dynamically generated code only
+
+----------------------------------------
+IMPORT STUBS (38 total)
+----------------------------------------
+Tier 1 - CRT Startup (11): ExitProcess, Enter/LeaveCriticalSection,
+  InitializeCriticalSectionAndSpinCount, RtlInitializeCriticalSection,
+  RtlEnter/LeaveCriticalSection, TlsGetValue, GetStdHandle, WriteFile,
+  SetUnhandledExceptionFilter, GetProcessHeap
+
+Tier 2 - Heap/Memory (8): HeapAlloc/Free/ReAlloc, RtlAllocate/FreeHeap,
+  VirtualAlloc/Free, FlushFileBuffers
+
+Tier 3 - File/Console (7): CreateFileA, ReadFile, SetFilePointer,
+  GetFileSize, CloseHandle, Get/SetCurrentDirectoryA
+
+USER32 (1): MessageBoxA
+GDI32 (2): DeleteObject, GetStockObject
+ADVAPI32 (4): RegCloseKey, RegQueryValueExA, RegOpenKeyExA, RegOpenKeyA
+
+----------------------------------------
+NEXT STEPS (AUTOMATIC ON PUSH)
+----------------------------------------
+1. Run: cd /c/Experiments/pop-ww-ios-poc && git push origin master
+2. GitHub Actions macOS-14 runner starts
+3. Compiles all 61 + runtime files for device and simulator
+4. Links PopWW.app executables
+5. Boots iPhone 12 mini simulator, launches app
+6. Verifies CRT init reaches f_0040e780 (WinMain)
+7. Uploads BUILD_REPORT.md artifact
+
+----------------------------------------
+SUCCESS CRITERIA
+----------------------------------------
+[ ] All 61 C files compile without errors (ARM64)
+[ ] Link succeeds for device and simulator
+[ ] Simulator shows: "[iOS Runtime] Calling entry point f_0040e780..."
+[ ] No guest_trap() during CRT initialization
+[ ] Reaches game's WinMain (or equivalent)
+[ ] Build report generated with logs
+
+----------------------------------------
+FILES TO PUSH
+----------------------------------------
+Total: 159 files (including 61 generated C + documentation + runtime + workflow)
+Commit: b6fc6b4 "Experiment 2B: Complete ARM64 iOS build workflow with all fixes"

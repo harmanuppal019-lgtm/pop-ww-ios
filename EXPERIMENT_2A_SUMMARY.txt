@@ -1,0 +1,115 @@
+EXPERIMENT 2A — ARM64 COMPILATION & MINIMAL RUNTIME SKELETON
+Prince of Persia: Warrior Within (2004) iOS Port
+============================================================
+
+COMPLETED: 2025-12-06
+WORKING DIR: /c/Experiments/pop-ww-ios-poc/experiment2a/
+
+============================================================
+PHASES COMPLETED
+============================================================
+
+Phase 1: Environment & Source Verification          [DONE]
+  - 61 generated C files (~197 MB total)
+  - 24,277 function declarations in recomp.h
+  - Entry point: f_0040e780 at guest 0x00845817
+  - All 5 runtime files present (cpu.h, runtime.h, runtime.c, simd.h, interp.c)
+
+Phase 2: ARM64 Compilation Procedure                [DOCUMENTED]
+  - PHASE2_MACOS_COMPILATION_PROCEDURE.md
+  - Exact Xcode 15+ / Clang 15+ commands
+  - 5 required portability fixes identified
+  - Expected first 50 errors categorized
+  - build_ios.sh script provided
+
+Phase 3: Minimal iOS Runtime Skeleton               [DONE]
+  Files in host_ios/:
+    runtime_ios.c  - Guest memory (mach_vm), TLS, TIB/SEH, PE loading, dispatch
+    imports_ios.c  - 38 import stubs (12 Tier 1 CRT, 8 Tier 2 heap/mem, 7 Tier 3 file, 11 other)
+    main_ios.m     - iOS entry point, Metal setup, background game thread
+    runtime_ios.h  - Public interface
+
+Phase 4: PE Image & Import Analysis                 [DONE]
+  - pop2.exe: 5.5 MB, ImageBase 0x00400000, Entry 0x00845817
+  - 4 sections (.text, .rdata, .data, .rsrc) - NO RELOCATIONS
+  - 10 DLLs, 128+ imports
+  - 28 reachable IAT entries (0x8BB000-0x8BBC00) all mapped & stubbed
+
+Phase 5: INT3 & Exception Safety Analysis           [DONE]
+  - 6 reachable INT3 sites (all in CRT: recomp_044.c, recomp_045.c)
+  - Classification:
+      3 DEBUG (operator_new x2, termination helper) -> continue
+      1 NORMAL EXIT (___crtExitProcess) -> exit()
+      1 FATAL (report_failure) -> abort
+      1 SECURITY (___security_error_handler) -> abort
+  - Divide-by-zero: 8 sites, already guarded by translator
+  - SEH: Minimal approach (fake TIB in guest memory)
+
+Phase 6: Final Report                               [DONE]
+  - PHASE6_FINAL_REPORT.md with complete summary
+
+============================================================
+PORTABILITY FIXES APPLIED TO RUNTIME
+============================================================
+
+1. cpu.h:89-90  __builtin_parity -> portable parity8()
+2. cpu.h:79-80  __atomic_* -> C11 atomic_flag_* (added <stdatomic.h>)
+3. runtime.c:46,52,231  __thread -> _Thread_local (3 occurrences)
+4. runtime.h:45  __thread -> _Thread_local
+5. interp.c:25,30  __atomic_* -> C11 _Atomic + atomic_*_explicit
+
+============================================================
+NEXT STEP: EXECUTE PHASE 2 ON MACOS
+============================================================
+
+cd /c/Experiments/pop-ww-ios-poc/experiment2a
+./build_ios.sh
+
+Requires: macOS 14+, Xcode 15+, iOS 17+ SDK
+Output: build_ios/PopWW.ipa for SideStore deployment to iPhone 12 mini (iOS 18+)
+
+============================================================
+ARTIFACTS
+============================================================
+
+PHASE1_SOURCE_VERIFICATION.md
+PHASE2_MACOS_COMPILATION_PROCEDURE.md
+PHASE4_PE_IMPORT_ANALYSIS.md
+PHASE5_INT3_EXCEPTION_ANALYSIS.md
+PHASE6_FINAL_REPORT.md
+host_ios/runtime_ios.c
+host_ios/imports_ios.c
+host_ios/main_ios.m
+host_ios/runtime_ios.h
+EXPERIMENT_2A_SUMMARY.txt (this file)
+
+============================================================
+KEY TECHNICAL DETAILS
+============================================================
+
+- Translation: Cleverdee pipeline (Ghidra 12.2 + x86toc.py)
+- Target: iPhone 12 mini (A14 Bionic), iOS 18+, ARM64, Metal
+- Guest memory: 4GB at 0x00000000 (mach_vm_allocate)
+- Function table: 131072 entries, Fibonacci hashing
+- Import magic base: 0xF0000000
+- No relocations needed (PE loads at fixed 0x00400000)
+- Distribution: Unsigned IPA via GitHub Actions -> SideStore re-sign with FREE Apple ID
+
+============================================================
+BLOCKERS FOR FIRST BOOT
+============================================================
+
+1. macOS compilation not yet executed (no macOS in this environment)
+2. Large file compilation memory (recomp_054.c 26MB, recomp_055.c 19MB, recomp_013.c 14MB)
+3. Tier 3+ imports (d3d9, DSOUND, DINPUT8, WINMM, binkw32) stubbed only
+4. Game data files not bundled (.rsrc section contains some, rest need extraction)
+
+============================================================
+EXPERIMENT 2B GOALS (Next)
+============================================================
+
+1. Successful macOS ARM64 compilation & link
+2. Run on iOS Simulator (arm64) - verify CRT init reaches WinMain
+3. Analyze logs: function dispatch, import calls, memory mapping
+4. Implement Tier 3 file I/O for game data loading
+5. Test on physical iPhone 12 mini via SideStore
