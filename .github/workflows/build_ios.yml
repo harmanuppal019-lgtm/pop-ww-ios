@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'experiment2a/**'
+      - '.github/workflows/build_ios.yml'
 
 env:
   XCODE_VERSION: '15.4'
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          path: pop-ww-ios-poc
+          path: .
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_${{ env.XCODE_VERSION }}.app
@@ -33,13 +33,13 @@ jobs:
 
       - name: Setup build directory
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           mkdir -p build/device/obj
           mkdir -p build/device/PopWW.app
 
       - name: Compile runtime.c (core runtime)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} clang \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -61,7 +61,7 @@ jobs:
 
       - name: Compile interp.c (interpreter)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} clang \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -83,7 +83,7 @@ jobs:
 
       - name: Compile runtime_ios.c (iOS adaptations)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} clang \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -105,7 +105,7 @@ jobs:
 
       - name: Compile pe_image_data.c (embedded PE image)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} clang \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -127,7 +127,7 @@ jobs:
 
       - name: Compile generated C files (batch 1 - recomp_000 to recomp_010)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{00..10}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -152,7 +152,7 @@ jobs:
 
       - name: Compile generated C files (batch 2 - recomp_011 to recomp_020)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{11..20}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -177,7 +177,7 @@ jobs:
 
       - name: Compile generated C files (batch 3 - recomp_021 to recomp_030)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{21..30}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -202,7 +202,7 @@ jobs:
 
       - name: Compile generated C files (batch 4 - recomp_031 to recomp_040)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{31..40}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -227,7 +227,7 @@ jobs:
 
       - name: Compile generated C files (batch 5 - recomp_041 to recomp_048)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{41..48}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -252,7 +252,7 @@ jobs:
 
       - name: Compile generated C files (batch 6 - large files with -O1)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_049.c recomp_054.c recomp_055.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base with -O1..."
@@ -277,7 +277,7 @@ jobs:
 
       - name: Compile remaining generated C files
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{50..53}.c recomp_0{56..60}.c recomp_stubs.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -302,7 +302,7 @@ jobs:
 
       - name: Compile iOS import stubs
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} clang \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -324,7 +324,7 @@ jobs:
 
       - name: Compile iOS entry point (Objective-C++)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} clang++ \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -352,7 +352,7 @@ jobs:
 
       - name: Link device executable
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} clang++ \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -375,7 +375,7 @@ jobs:
 
       - name: Verify device binary
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           lipo -info build/device/PopWW.app/PopWW
           echo "=== Checking entry point symbol ==="
           nm build/device/PopWW.app/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
@@ -388,7 +388,7 @@ jobs:
 
       - name: Create device .app bundle
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           mkdir -p build/device/PopWW.app/Frameworks
           mkdir -p build/device/PopWW.app/Resources
           cat > build/device/PopWW.app/Info.plist << 'EOF'
@@ -421,7 +421,7 @@ EOF
 
       - name: Package device IPA
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.IOS_SDK }} package -o build/device/PopWW.ipa build/device/PopWW.app 2>&1 | tee build/device/package.log
 
       - name: Upload device build artifacts
@@ -429,10 +429,10 @@ EOF
         with:
           name: popww-device-build
           path: |
-            pop-ww-ios-poc/experiment2a/build/device/*.log
-            pop-ww-ios-poc/experiment2a/build/device/*.map
-            pop-ww-ios-poc/experiment2a/build/device/PopWW.app
-            pop-ww-ios-poc/experiment2a/build/device/PopWW.ipa
+            ./build/device/*.log
+            ./build/device/*.map
+            ./build/device/PopWW.app
+            ./build/device/PopWW.ipa
           retention-days: 30
 
   build-simulator:
@@ -443,7 +443,7 @@ EOF
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          path: pop-ww-ios-poc
+          path: .
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_${{ env.XCODE_VERSION }}.app
@@ -456,13 +456,13 @@ EOF
 
       - name: Setup build directory
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           mkdir -p build/simulator/obj
           mkdir -p build/simulator/PopWW.app
 
       - name: Compile runtime.c (core runtime)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -484,7 +484,7 @@ EOF
 
       - name: Compile interp.c (interpreter)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -506,7 +506,7 @@ EOF
 
       - name: Compile runtime_ios.c (iOS adaptations)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -528,7 +528,7 @@ EOF
 
       - name: Compile pe_image_data.c (embedded PE image)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -550,7 +550,7 @@ EOF
 
       - name: Compile generated C files (batch 1 - recomp_000 to recomp_010)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{00..10}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -575,7 +575,7 @@ EOF
 
       - name: Compile generated C files (batch 2 - recomp_011 to recomp_020)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{11..20}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -600,7 +600,7 @@ EOF
 
       - name: Compile generated C files (batch 3 - recomp_021 to recomp_030)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{21..30}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -625,7 +625,7 @@ EOF
 
       - name: Compile generated C files (batch 4 - recomp_031 to recomp_040)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{31..40}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -650,7 +650,7 @@ EOF
 
       - name: Compile generated C files (batch 5 - recomp_041 to recomp_048)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{41..48}.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -675,7 +675,7 @@ EOF
 
       - name: Compile generated C files (batch 6 - large files with -O1)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_049.c recomp_054.c recomp_055.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base with -O1..."
@@ -700,7 +700,7 @@ EOF
 
       - name: Compile remaining generated C files
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           for f in recomp_0{50..53}.c recomp_0{56..60}.c recomp_stubs.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
@@ -725,7 +725,7 @@ EOF
 
       - name: Compile iOS import stubs
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -747,7 +747,7 @@ EOF
 
       - name: Compile iOS entry point (Objective-C++)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang++ \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -775,7 +775,7 @@ EOF
 
       - name: Link simulator executable
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang++ \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -798,7 +798,7 @@ EOF
 
       - name: Verify simulator binary
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           lipo -info build/simulator/PopWW.app/PopWW
           echo "=== Checking entry point symbol ==="
           nm build/simulator/PopWW.app/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
@@ -811,7 +811,7 @@ EOF
 
       - name: Create simulator .app bundle
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           mkdir -p build/simulator/PopWW.app/Frameworks
           mkdir -p build/simulator/PopWW.app/Resources
           cat > build/simulator/PopWW.app/Info.plist << 'EOF'
@@ -844,7 +844,7 @@ EOF
 
       - name: Run on iOS Simulator (CRT boot test)
         run: |
-          cd pop-ww-ios-poc/experiment2a
+          cd .
           xcrun simctl boot "iPhone 12 mini" 2>/dev/null || true
           xcrun simctl install booted build/simulator/PopWW.app
           timeout 60 xcrun simctl launch --console booted com.experiment.popww 2>&1 | tee build/simulator/simulator_run.log || true
@@ -855,9 +855,9 @@ EOF
         with:
           name: popww-simulator-build
           path: |
-            pop-ww-ios-poc/experiment2a/build/simulator/*.log
-            pop-ww-ios-poc/experiment2a/build/simulator/*.map
-            pop-ww-ios-poc/experiment2a/build/simulator/PopWW.app
+            ./build/simulator/*.log
+            ./build/simulator/*.map
+            ./build/simulator/PopWW.app
           retention-days: 30
 
   report:
