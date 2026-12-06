@@ -151,7 +151,8 @@ extern "C" {
  * MAIN ENTRY POINT
  * ======================================================================== */
 
-int main(int argc, char *argv[]) {
+/* main must have default visibility because -fvisibility=hidden is used */
+__attribute__((visibility("default"))) int main(int argc, char *argv[]) {
     @autoreleasepool {
         fprintf(stderr, "=== Prince of Persia: Warrior Within iOS Port ===\n");
         fprintf(stderr, "Experiment 2B — ARM64 Build, Link & CRT Boot\n");
