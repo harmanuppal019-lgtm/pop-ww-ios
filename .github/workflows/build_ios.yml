@@ -8,8 +8,8 @@ on:
 
 env:
   XCODE_VERSION: '16.4'
-  IOS_SDK: 'iphoneos18.0'
-  SIMULATOR_SDK: 'iphonesimulator18.0'
+  IOS_SDK: 'iphoneos18.5'
+  SIMULATOR_SDK: 'iphonesimulator18.5'
 
 jobs:
   build-device:
