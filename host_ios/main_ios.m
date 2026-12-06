@@ -10,15 +10,17 @@
 
 #include "../runtime/runtime.h"
 
-/* Runtime functions */
-extern int runtime_ios_init(void);
-extern void runtime_ios_cleanup(void);
-extern int guest_call_entry(void);
-extern void set_import_handlers(ImportHandler *h, uint32_t n);
+/* Runtime functions - use C linkage since they're defined in C files */
+extern "C" {
+    extern int runtime_ios_init(void);
+    extern void runtime_ios_cleanup(void);
+    extern int guest_call_entry(void);
+    extern void set_import_handlers(ImportHandler *h, uint32_t n);
 
-/* Import handlers from imports_ios.c */
-extern ImportHandler g_ios_import_handlers[];
-extern const uint32_t g_ios_import_handler_count;
+    /* Import handlers from imports_ios.c */
+    extern ImportHandler g_ios_import_handlers[];
+    extern const uint32_t g_ios_import_handler_count;
+}
 
 /* ========================================================================
  * MINIMAL METAL LAYER SETUP
