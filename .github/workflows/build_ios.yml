@@ -7,14 +7,14 @@ on:
       - '.github/workflows/build_ios.yml'
 
 env:
-  XCODE_VERSION: '15.4'
+  XCODE_VERSION: '16.4'
   IOS_SDK: 'iphoneos18.0'
   SIMULATOR_SDK: 'iphonesimulator18.0'
 
 jobs:
   build-device:
     name: Build for Device (arm64-apple-ios)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - name: Checkout repository
@@ -28,8 +28,17 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
+      - name: Show SDKs
+        run: xcodebuild -showsdks
+
       - name: Show SDK version
         run: xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-version
+
+      - name: Show Simulator SDK version
+        run: xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-version
+
+      - name: Show clang version
+        run: clang --version
 
       - name: Setup build directory
         run: |
@@ -409,7 +418,7 @@ jobs:
 
   build-simulator:
     name: Build for Simulator (arm64-apple-ios-simulator)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - name: Checkout repository
@@ -423,8 +432,17 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
+      - name: Show SDKs
+        run: xcodebuild -showsdks
+
+      - name: Show SDK version
+        run: xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-version
+
       - name: Show Simulator SDK version
         run: xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-version
+
+      - name: Show clang version
+        run: clang --version
 
       - name: Setup build directory
         run: |
