@@ -391,22 +391,7 @@ jobs:
           cd .
           mkdir -p build/device/PopWW.app/Frameworks
           mkdir -p build/device/PopWW.app/Resources
-          python3 -c "
-import plistlib
-plist = {
-    'CFBundleExecutable': 'PopWW',
-    'CFBundleIdentifier': 'com.experiment.popww',
-    'CFBundleName': 'Prince of Persia WW',
-    'CFBundleVersion': '1.0',
-    'CFBundleShortVersionString': '1.0',
-    'LSRequiresIPhoneOS': True,
-    'UIRequiredDeviceCapabilities': ['arm64'],
-    'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
-    'MinimumOSVersion': '17.0'
-}
-with open('build/device/PopWW.app/Info.plist', 'wb') as f:
-    plistlib.dump(plist, f)
-" 
+          python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/device/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
           echo "APPL????" > build/device/PopWW.app/PkgInfo
 
       - name: Package device IPA
@@ -419,10 +404,7 @@ with open('build/device/PopWW.app/Info.plist', 'wb') as f:
         with:
           name: popww-device-build
           path: |
-            ./build/device/*.log
-            ./build/device/*.map
-            ./build/device/PopWW.app
-            ./build/device/PopWW.ipa
+            ./build/device/
           retention-days: 30
 
   build-simulator:
@@ -804,22 +786,7 @@ with open('build/device/PopWW.app/Info.plist', 'wb') as f:
           cd .
           mkdir -p build/simulator/PopWW.app/Frameworks
           mkdir -p build/simulator/PopWW.app/Resources
-          python3 -c "
-import plistlib
-plist = {
-    'CFBundleExecutable': 'PopWW',
-    'CFBundleIdentifier': 'com.experiment.popww',
-    'CFBundleName': 'Prince of Persia WW',
-    'CFBundleVersion': '1.0',
-    'CFBundleShortVersionString': '1.0',
-    'LSRequiresIPhoneOS': True,
-    'UIRequiredDeviceCapabilities': ['arm64'],
-    'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
-    'MinimumOSVersion': '17.0'
-}
-with open('build/simulator/PopWW.app/Info.plist', 'wb') as f:
-    plistlib.dump(plist, f)
-" 
+          python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/simulator/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
           echo "APPL????" > build/simulator/PopWW.app/PkgInfo
 
       - name: Run on iOS Simulator (CRT boot test)
@@ -835,9 +802,7 @@ with open('build/simulator/PopWW.app/Info.plist', 'wb') as f:
         with:
           name: popww-simulator-build
           path: |
-            ./build/simulator/*.log
-            ./build/simulator/*.map
-            ./build/simulator/PopWW.app
+            ./build/simulator/
           retention-days: 30
 
   report:
@@ -860,60 +825,7 @@ with open('build/simulator/PopWW.app/Info.plist', 'wb') as f:
 
       - name: Generate summary report
         run: |
-          cat > BUILD_REPORT.md << 'EOF'
-# Experiment 2B Build Report
-
-**Date:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-**Commit:** ${{ github.sha }}
-**Workflow:** ${{ github.workflow }}
-
-## Device Build (arm64-apple-ios)
-
-EOF
-          if [ -f device-build/link.log ]; then
-            echo "### Link Result" >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-            tail -20 device-build/link.log >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-          fi
-          if [ -f device-build/runtime_compile.log ]; then
-            echo "### Runtime Compile" >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-            tail -10 device-build/runtime_compile.log >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-          fi
-          if [ -f device-build/runtime_ios_compile.log ]; then
-            echo "### Runtime iOS Compile" >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-            tail -10 device-build/runtime_ios_compile.log >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-          fi
-          if [ -f device-build/large_compile.log ]; then
-            echo "### Large Files Compile" >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-            tail -20 device-build/large_compile.log >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-          fi
-
-          cat >> BUILD_REPORT.md << 'EOF'
-
-## Simulator Build (arm64-apple-ios-simulator)
-
-EOF
-          if [ -f simulator-build/link.log ]; then
-            echo "### Link Result" >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-            tail -20 simulator-build/link.log >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-          fi
-          if [ -f simulator-build/simulator_run.log ]; then
-            echo "### Simulator Run (CRT Boot Test)" >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-            tail -50 simulator-build/simulator_run.log >> BUILD_REPORT.md
-            echo '```' >> BUILD_REPORT.md
-          fi
-
-          cat BUILD_REPORT.md
+          python3 .github/workflows/gen_report.py
 
       - name: Upload build report
         uses: actions/upload-artifact@v4
