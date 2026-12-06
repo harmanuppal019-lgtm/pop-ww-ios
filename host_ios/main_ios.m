@@ -8,6 +8,8 @@
 #import <MetalKit/MetalKit.h>
 #import <QuartzCore/QuartzCore.h>
 
+#include "../runtime/runtime.h"
+
 /* Runtime functions */
 extern int runtime_ios_init(void);
 extern void runtime_ios_cleanup(void);
