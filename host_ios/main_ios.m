@@ -11,10 +11,8 @@
 #include "../runtime/runtime_ios.h"
 
 /* Import handler globals from imports_ios.c (not in runtime_ios.h) */
-extern "C" {
-    extern ImportHandler g_ios_import_handlers[];
-    extern const uint32_t g_ios_import_handler_count;
-}
+extern ImportHandler g_ios_import_handlers[];
+extern const uint32_t g_ios_import_handler_count;
 
 /* ========================================================================
  * MINIMAL METAL LAYER SETUP
