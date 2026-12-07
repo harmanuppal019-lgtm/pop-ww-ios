@@ -369,7 +369,13 @@ jobs:
 
       - name: Link device executable
         run: |
+          set -euo pipefail
           cd .
+          echo "=== Linking device executable ==="
+          echo "PWD: $(pwd)"
+          echo "Expected output: build/device/PopWW.app/PopWW"
+          echo "Object files:"
+          ls -la build/device/obj/*.o | head -20
           xcrun --sdk ${{ env.IOS_SDK }} clang++ \
             -target arm64-apple-ios17.0 \
             -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
@@ -389,6 +395,22 @@ jobs:
             -o build/device/PopWW.app/PopWW \
             build/device/obj/*.o \
             2>&1 | tee build/device/link.log
+          echo "=== Link exit code: ${PIPESTATUS[0]} ==="
+          echo "=== Post-link verification ==="
+          echo "PWD: $(pwd)"
+          ls -la build/device/PopWW.app/
+          if [ ! -f build/device/PopWW.app/PopWW ]; then
+            echo "ERROR: Executable not found at build/device/PopWW.app/PopWW"
+            echo "Searching for PopWW in build directory:"
+            find build -name PopWW -type f 2>/dev/null || echo "Not found anywhere"
+            exit 1
+          fi
+          if [ ! -s build/device/PopWW.app/PopWW ]; then
+            echo "ERROR: Executable is empty"
+            exit 1
+          fi
+          echo "File type: $(file build/device/PopWW.app/PopWW)"
+          echo "Architecture: $(lipo -info build/device/PopWW.app/PopWW 2>/dev/null || echo 'lipo failed')"
 
       - name: Verify device binary
         run: |
@@ -773,7 +795,13 @@ jobs:
 
       - name: Link simulator executable
         run: |
+          set -euo pipefail
           cd .
+          echo "=== Linking simulator executable ==="
+          echo "PWD: $(pwd)"
+          echo "Expected output: build/simulator/PopWW.app/PopWW"
+          echo "Object files:"
+          ls -la build/simulator/obj/*.o | head -20
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang++ \
             -target arm64-apple-ios17.0-simulator \
             -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
@@ -793,6 +821,22 @@ jobs:
             -o build/simulator/PopWW.app/PopWW \
             build/simulator/obj/*.o \
             2>&1 | tee build/simulator/link.log
+          echo "=== Link exit code: ${PIPESTATUS[0]} ==="
+          echo "=== Post-link verification ==="
+          echo "PWD: $(pwd)"
+          ls -la build/simulator/PopWW.app/
+          if [ ! -f build/simulator/PopWW.app/PopWW ]; then
+            echo "ERROR: Executable not found at build/simulator/PopWW.app/PopWW"
+            echo "Searching for PopWW in build directory:"
+            find build -name PopWW -type f 2>/dev/null || echo "Not found anywhere"
+            exit 1
+          fi
+          if [ ! -s build/simulator/PopWW.app/PopWW ]; then
+            echo "ERROR: Executable is empty"
+            exit 1
+          fi
+          echo "File type: $(file build/simulator/PopWW.app/PopWW)"
+          echo "Architecture: $(lipo -info build/simulator/PopWW.app/PopWW 2>/dev/null || echo 'lipo failed')"
 
       - name: Verify simulator binary
         run: |
