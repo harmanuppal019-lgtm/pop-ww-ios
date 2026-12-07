@@ -359,6 +359,14 @@ jobs:
             -o build/device/obj/main_ios.o \
             2>&1 | tee build/device/main_ios_compile.log
 
+      - name: Create device .app bundle
+        run: |
+          cd .
+          mkdir -p build/device/PopWW.app/Frameworks
+          mkdir -p build/device/PopWW.app/Resources
+          python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/device/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
+          echo "APPL????" > build/device/PopWW.app/PkgInfo
+
       - name: Link device executable
         run: |
           cd .
@@ -394,14 +402,6 @@ jobs:
           nm build/device/PopWW.app/PopWW | grep -c "f_004" || echo "Count failed"
           echo "=== Linker map size ==="
           wc -l build/device/link.map
-
-      - name: Create device .app bundle
-        run: |
-          cd .
-          mkdir -p build/device/PopWW.app/Frameworks
-          mkdir -p build/device/PopWW.app/Resources
-          python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/device/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
-          echo "APPL????" > build/device/PopWW.app/PkgInfo
 
       - name: Package device IPA
         run: |
@@ -763,6 +763,14 @@ jobs:
             -o build/simulator/obj/main_ios.o \
             2>&1 | tee build/simulator/main_ios_compile.log
 
+      - name: Create simulator .app bundle
+        run: |
+          cd .
+          mkdir -p build/simulator/PopWW.app/Frameworks
+          mkdir -p build/simulator/PopWW.app/Resources
+          python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/simulator/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
+          echo "APPL????" > build/simulator/PopWW.app/PkgInfo
+
       - name: Link simulator executable
         run: |
           cd .
@@ -798,14 +806,6 @@ jobs:
           nm build/simulator/PopWW.app/PopWW | grep -c "f_004" || echo "Count failed"
           echo "=== Linker map size ==="
           wc -l build/simulator/link.map
-
-      - name: Create simulator .app bundle
-        run: |
-          cd .
-          mkdir -p build/simulator/PopWW.app/Frameworks
-          mkdir -p build/simulator/PopWW.app/Resources
-          python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/simulator/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
-          echo "APPL????" > build/simulator/PopWW.app/PkgInfo
 
       - name: Run on iOS Simulator (CRT boot test)
         run: |
