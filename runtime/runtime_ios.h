@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Initialize the iOS host runtime:
- * - Allocate 4GB guest address space via mach_vm
+ * - Allocate 4GB guest address space via vm_allocate
  * - Set up TLS for CPU contexts
  * - Create main CPU context
  * - Call core runtime_init (FPU, registers)

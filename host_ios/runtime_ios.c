@@ -4,7 +4,7 @@
  *
  * This file adapts the Cleverdee runtime (runtime.c) for iOS/ARM64.
  * Key changes from runtime.c:
- * - mmap → vm_allocate/mach_vm_map for guest memory
+ * - mmap → vm_allocate/vm_protect/vm_deallocate for guest memory
  * - pthread → pthread (available on iOS, but stall watcher disabled)
  * - SEH/TIB setup using pthread TLS or mach thread state
  * - clock_gettime → clock_gettime (available)
@@ -15,7 +15,6 @@
 #include "runtime.h"
 #include "cpu.h"
 #include <mach/mach.h>
-#include <mach/vm_map.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -43,7 +42,7 @@
  * ======================================================================== */
 
 static void *g_guest_mem = NULL;           /* Host pointer to guest memory base */
-static mach_vm_address_t g_guest_base = 0; /* Mach VM address of guest memory */
+static vm_address_t g_guest_base = 0; /* Mach VM address of guest memory */
 static pthread_key_t g_cpu_tls_key;        /* TLS key for per-thread CPU* */
 static CPU *g_main_cpu = NULL;             /* Main thread CPU context */
 
@@ -82,13 +81,13 @@ extern const char *import_name(uint32_t addr);
 
 static int ios_guest_memory_init(void) {
     kern_return_t kr;
-    mach_vm_address_t addr = 0;
-    mach_vm_size_t size = GUEST_MEM_SIZE;
+    vm_address_t addr = 0;
+    vm_size_t size = GUEST_MEM_SIZE;
 
     /* Try to reserve 4GB at address 0 (mimics Windows default base) */
-    kr = mach_vm_allocate(mach_task_self(), &addr, size, VM_FLAGS_ANYWHERE);
+    kr = vm_allocate(mach_task_self(), &addr, size, VM_FLAGS_ANYWHERE);
     if (kr != KERN_SUCCESS) {
-        fprintf(stderr, "[iOS Runtime] mach_vm_allocate failed: %d\n", kr);
+        fprintf(stderr, "[iOS Runtime] vm_allocate failed: %d\n", kr);
 
         /* Fallback: use mmap with MAP_FIXED at a high address */
         addr = 0x100000000ull; /* 4GB */
@@ -103,7 +102,7 @@ static int ios_guest_memory_init(void) {
                 return -1;
             }
         }
-        g_guest_base = (mach_vm_address_t)g_guest_mem;
+        g_guest_base = (vm_address_t)g_guest_mem;
     } else {
         g_guest_base = addr;
         g_guest_mem = (void *)(uintptr_t)addr;
@@ -115,14 +114,14 @@ static int ios_guest_memory_init(void) {
     memset(g_guest_mem, 0, 65536);
 
     /* Protect the first page to catch null derefs */
-    mach_vm_protect(mach_task_self(), g_guest_base, PAGE_SIZE, FALSE, VM_PROT_NONE);
+    vm_protect(mach_task_self(), g_guest_base, PAGE_SIZE, FALSE, VM_PROT_NONE);
 
     return 0;
 }
 
 static void ios_guest_memory_cleanup(void) {
     if (g_guest_mem) {
-        mach_vm_deallocate(mach_task_self(), g_guest_base, GUEST_MEM_SIZE);
+        vm_deallocate(mach_task_self(), g_guest_base, GUEST_MEM_SIZE);
         g_guest_mem = NULL;
         g_guest_base = 0;
     }
@@ -346,7 +345,7 @@ static int ios_load_pe_image(void) {
     memcpy(text_dst, text_src, text_size);
 
     /* Make .text executable */
-    mach_vm_protect(mach_task_self(), g_guest_base + 0x00401000, text_size, FALSE,
+    vm_protect(mach_task_self(), g_guest_base + 0x00401000, text_size, FALSE,
                     VM_PROT_READ | VM_PROT_EXECUTE);
 
     /* Map .rdata at 0x008BB000 */

@@ -16,7 +16,6 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <mach/mach.h>
-#include <mach/vm_map.h>
 
 /* ========================================================================
  * GLOBAL STATE FOR IMPORTS
@@ -236,15 +235,15 @@ static void import_VirtualAlloc(CPU *c) {
     uint32_t type = POP_ARG();
     uint32_t size = POP_ARG();
     uint32_t addr = POP_ARG();
-    mach_vm_address_t vm_addr = 0;
-    mach_vm_size_t vm_size = (size + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
-    kern_return_t kr = mach_vm_allocate(mach_task_self(), &vm_addr, vm_size, VM_FLAGS_ANYWHERE);
+    vm_address_t vm_addr = 0;
+    vm_size_t vm_size = (size + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+    kern_return_t kr = vm_allocate(mach_task_self(), &vm_addr, vm_size, VM_FLAGS_ANYWHERE);
     if (kr == KERN_SUCCESS) {
         vm_prot_t prot = VM_PROT_READ | VM_PROT_WRITE;
         if (protect & 0x10) prot |= VM_PROT_EXECUTE;
         if (protect & 0x20) prot |= VM_PROT_EXECUTE;
         if (protect & 0x40) prot |= VM_PROT_EXECUTE;
-        mach_vm_protect(mach_task_self(), vm_addr, vm_size, FALSE, prot);
+        vm_protect(mach_task_self(), vm_addr, vm_size, FALSE, prot);
         c->eax = (uint32_t)vm_addr;
     } else {
         c->eax = 0;
@@ -258,7 +257,7 @@ static void import_VirtualFree(CPU *c) {
     uint32_t size = POP_ARG();
     uint32_t addr = POP_ARG();
     if (addr && (type & 0x8000)) {
-        mach_vm_deallocate(mach_task_self(), addr, size);
+        vm_deallocate(mach_task_self(), addr, size);
         c->eax = 1;
     } else {
         c->eax = 0;

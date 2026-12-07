@@ -3,7 +3,7 @@
  * Experiment 2B — ARM64 Build, Link & CRT Boot
  *
  * This file provides iOS-specific implementations for:
- * - Guest memory allocation (mach_vm instead of mmap)
+ * - Guest memory allocation (vm_allocate/vm_protect/vm_deallocate instead of mmap)
  * - PE image embedding (static, no file I/O)
  * - TLS/SEH setup for iOS
  *
@@ -14,7 +14,6 @@
 #include "runtime.h"
 #include "cpu.h"
 #include <mach/mach.h>
-#include <mach/mach_vm.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,7 +24,7 @@
  * iOS GUEST MEMORY ALLOCATION
  * Replaces the mmap-based allocation in runtime.c's runtime_init
  *
- * Strategy: Reserve 4 GiB virtual address space using mach_vm_allocate
+ * Strategy: Reserve 4 GiB virtual address space using vm_allocate
  * with VM_FLAGS_ANYWHERE. The returned address becomes g_mem (host
  * address corresponding to guest address 0). All guest addresses are
  * translated via HP(a) = g_mem + a (defined in cpu.h). This works
@@ -37,26 +36,26 @@
 
 /* g_mem is defined in runtime.c. We override it here for iOS. */
 extern uint8_t *g_mem;
-static mach_vm_address_t g_guest_base = 0;
+static vm_address_t g_guest_base = 0;
 
 int ios_guest_memory_init(void) {
     kern_return_t kr;
-    mach_vm_address_t addr = 0;
-    mach_vm_size_t size = GUEST_MEM_SIZE;
+    vm_address_t addr = 0;
+    vm_size_t size = GUEST_MEM_SIZE;
 
     /* Reserve 4 GiB virtual address space anywhere in the process.
      * VM_FLAGS_ANYWHERE lets the kernel choose the base address.
      * This does NOT allocate physical memory, only virtual address space.
      * On 64-bit iOS (47-bit VA space = 128 TiB user), 4 GiB is trivial.
      */
-    kr = mach_vm_allocate(mach_task_self(), &addr, size, VM_FLAGS_ANYWHERE);
+    kr = vm_allocate(mach_task_self(), &addr, size, VM_FLAGS_ANYWHERE);
     if (kr != KERN_SUCCESS) {
-        fprintf(stderr, "[iOS Runtime] mach_vm_allocate(4 GiB) failed: %d\n", kr);
+        fprintf(stderr, "[iOS Runtime] vm_allocate(4 GiB) failed: %d\n", kr);
 
         /* Fallback: try smaller allocations if 4 GiB fails (unlikely on 64-bit iOS) */
         for (int gb = 2; gb >= 1; gb--) {
-            mach_vm_size_t fallback_size = (mach_vm_size_t)gb * 1024 * 1024 * 1024;
-            kr = mach_vm_allocate(mach_task_self(), &addr, fallback_size, VM_FLAGS_ANYWHERE);
+            vm_size_t fallback_size = (vm_size_t)gb * 1024 * 1024 * 1024;
+            kr = vm_allocate(mach_task_self(), &addr, fallback_size, VM_FLAGS_ANYWHERE);
             if (kr == KERN_SUCCESS) {
                 fprintf(stderr, "[iOS Runtime] Fallback: allocated %d GiB at %p\n", gb, (void *)addr);
                 size = fallback_size;
@@ -79,7 +78,7 @@ int ios_guest_memory_init(void) {
     memset(g_mem, 0, 65536);
 
     /* Protect the first page (guest 0x0) to catch null dereferences */
-    mach_vm_protect(mach_task_self(), g_guest_base, PAGE_SIZE, FALSE, VM_PROT_NONE);
+    vm_protect(mach_task_self(), g_guest_base, PAGE_SIZE, FALSE, VM_PROT_NONE);
 
     /* Verify HP() translation works: guest 0x00400000 should map to g_mem + 0x00400000 */
     fprintf(stderr, "[iOS Runtime] HP(0x00400000) = %p\n", HP(0x00400000));
@@ -92,7 +91,7 @@ void ios_guest_memory_cleanup(void) {
         /* Note: GUEST_MEM_SIZE is the requested size; actual allocated size
          * may be smaller if fallback was used. In practice we deallocate
          * the full requested region. */
-        mach_vm_deallocate(mach_task_self(), g_guest_base, GUEST_MEM_SIZE);
+        vm_deallocate(mach_task_self(), g_guest_base, GUEST_MEM_SIZE);
         g_mem = NULL;
         g_guest_base = 0;
     }
@@ -145,7 +144,7 @@ static int ios_load_pe_image(void) {
     memcpy(text_dst, text_src, text_size);
 
     /* Make .text executable */
-    mach_vm_protect(mach_task_self(), g_guest_base + 0x00401000, text_size, FALSE,
+    vm_protect(mach_task_self(), g_guest_base + 0x00401000, text_size, FALSE,
                     VM_PROT_READ | VM_PROT_EXECUTE);
 
     /* .rdata at VA 0x008BB000 (RVA 0x004BB000, raw 0x004BB000, size 0x00056000) */
