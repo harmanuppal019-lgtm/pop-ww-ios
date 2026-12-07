@@ -14,7 +14,7 @@
 #include "runtime.h"
 #include "cpu.h"
 #include <mach/mach.h>
-#include <mach/vm_map.h>
+#include <mach/mach_vm.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -406,7 +406,6 @@ int guest_call_entry(void) {
     }
 
     fprintf(stderr, "[iOS Runtime] Calling PE entry point f_00845817 (guest 0x00845817)...\n");
-    c->eip = 0x00845817;
     f_00845817(c);
 
     fprintf(stderr, "[iOS Runtime] PE entry point returned (EAX=%08x)\n", c->eax);
