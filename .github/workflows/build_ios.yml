@@ -977,11 +977,63 @@ jobs:
 
       - name: Run on iOS Simulator (CRT boot test)
         run: |
+          set -euo pipefail
           cd .
-          xcrun simctl boot "iPhone 12 mini" 2>/dev/null || true
-          xcrun simctl install booted build/simulator/PopWW.app
-          timeout 60 xcrun simctl launch --console booted com.experiment.popww 2>&1 | tee build/simulator/simulator_run.log || true
-          xcrun simctl shutdown booted
+
+          echo "=== Available iOS Simulators ==="
+          xcrun simctl list devices available
+
+          echo "=== Finding iPhone 12 mini simulator (iOS 18.x) ==="
+          DEVICE_UDID=$(xcrun simctl list devices available | grep -E "iPhone 12 mini.*\(.*18\." | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+
+          if [ -z "$DEVICE_UDID" ]; then
+            echo "ERROR: No iPhone 12 mini with iOS 18.x found. Trying any iPhone 12 mini..."
+            DEVICE_UDID=$(xcrun simctl list devices available | grep "iPhone 12 mini" | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+          fi
+
+          if [ -z "$DEVICE_UDID" ]; then
+            echo "ERROR: No iPhone 12 mini found. Trying any available iPhone simulator..."
+            DEVICE_UDID=$(xcrun simctl list devices available | grep "iPhone" | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+          fi
+
+          if [ -z "$DEVICE_UDID" ]; then
+            echo "FATAL: No iPhone simulator device found at all"
+            xcrun simctl list devices
+            exit 1
+          fi
+
+          echo "Selected simulator UDID: $DEVICE_UDID"
+
+          echo "=== Booting simulator ==="
+          xcrun simctl boot "$DEVICE_UDID"
+
+          echo "=== Waiting for boot completion ==="
+          xcrun simctl bootstatus "$DEVICE_UDID" -b
+
+          echo "=== Verifying simulator is booted ==="
+          BOOT_STATE=$(xcrun simctl list devices | grep "$DEVICE_UDID" | sed -E 's/.*\(([^)]+)\).*/\1/')
+          echo "Device state: $BOOT_STATE"
+          if [ "$BOOT_STATE" != "Booted" ]; then
+            echo "ERROR: Simulator did not reach Booted state"
+            exit 1
+          fi
+
+          echo "=== Simulator booted successfully ==="
+
+          echo "=== Installing app ==="
+          xcrun simctl install "$DEVICE_UDID" build/simulator/PopWW.app
+
+          echo "=== Launching app (CRT boot test) ==="
+          timeout 60 xcrun simctl launch --console "$DEVICE_UDID" com.experiment.popww 2>&1 | tee build/simulator/simulator_run.log
+          LAUNCH_EXIT=${PIPESTATUS[0]}
+
+          echo "=== App launch completed with exit code: $LAUNCH_EXIT ==="
+
+          echo "=== Shutting down simulator ==="
+          xcrun simctl shutdown "$DEVICE_UDID"
+
+          echo "=== Simulator CRT boot test completed ==="
+          exit $LAUNCH_EXIT
 
       - name: Upload simulator build artifacts
         uses: actions/upload-artifact@v4
