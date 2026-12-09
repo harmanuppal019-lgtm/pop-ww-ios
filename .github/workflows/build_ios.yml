@@ -142,7 +142,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{00..10}.c; do
+          for i in $(seq 0 10); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.IOS_SDK }} clang \
@@ -168,7 +169,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{11..20}.c; do
+          for i in $(seq 11 20); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.IOS_SDK }} clang \
@@ -194,7 +196,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{21..30}.c; do
+          for i in $(seq 21 30); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.IOS_SDK }} clang \
@@ -220,7 +223,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{31..40}.c; do
+          for i in $(seq 31 40); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.IOS_SDK }} clang \
@@ -246,7 +250,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{41..48}.c; do
+          for i in $(seq 41 48); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.IOS_SDK }} clang \
@@ -298,7 +303,51 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{50..53}.c recomp_0{56..60}.c recomp_stubs.c; do
+          for i in $(seq 50 53); do
+            f=$(printf "recomp_%03d.c" $i)
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/remaining_compile.log
+          done
+          for i in $(seq 56 60); do
+            f=$(printf "recomp_%03d.c" $i)
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.IOS_SDK }} clang \
+              -target arm64-apple-ios17.0 \
+              -isysroot $(xcrun --sdk ${{ env.IOS_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/device/obj/${base}.o \
+              2>&1 | tee -a build/device/remaining_compile.log
+          done
+          for f in recomp_stubs.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.IOS_SDK }} clang \
@@ -581,7 +630,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{00..10}.c; do
+          for i in $(seq 0 10); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
@@ -607,7 +657,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{11..20}.c; do
+          for i in $(seq 11 20); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
@@ -633,7 +684,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{21..30}.c; do
+          for i in $(seq 21 30); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
@@ -659,7 +711,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{31..40}.c; do
+          for i in $(seq 31 40); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
@@ -685,7 +738,8 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{41..48}.c; do
+          for i in $(seq 41 48); do
+            f=$(printf "recomp_%03d.c" $i)
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
@@ -737,7 +791,51 @@ jobs:
         run: |
           set -euo pipefail
           cd .
-          for f in recomp_0{50..53}.c recomp_0{56..60}.c recomp_stubs.c; do
+          for i in $(seq 50 53); do
+            f=$(printf "recomp_%03d.c" $i)
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/remaining_compile.log
+          done
+          for i in $(seq 56 60); do
+            f=$(printf "recomp_%03d.c" $i)
+            base=$(basename "$f" .c)
+            echo "Compiling $base..."
+            xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
+              -target arm64-apple-ios17.0-simulator \
+              -isysroot $(xcrun --sdk ${{ env.SIMULATOR_SDK }} --show-sdk-path) \
+              -Iruntime \
+              -frounding-math \
+              -fno-strict-aliasing \
+              -Wno-unknown-pragmas \
+              -Wno-unused-function \
+              -Wno-unused-variable \
+              -DRC_INLINE='static inline __attribute__((always_inline))' \
+              -DRC_BOUNDS=0 \
+              -O2 \
+              -g \
+              -fvisibility=hidden \
+              -c "$f" \
+              -o build/simulator/obj/${base}.o \
+              2>&1 | tee -a build/simulator/remaining_compile.log
+          done
+          for f in recomp_stubs.c; do
             base=$(basename "$f" .c)
             echo "Compiling $base..."
             xcrun --sdk ${{ env.SIMULATOR_SDK }} clang \
