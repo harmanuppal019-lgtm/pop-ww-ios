@@ -429,6 +429,16 @@ jobs:
           python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/device/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
           echo "APPL????" > build/device/PopWW.app/PkgInfo
 
+      - name: Validate device Info.plist
+        run: |
+          cd .
+          echo "=== Validating device Info.plist ==="
+          plutil -lint build/device/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/device/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/device/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Info.plist 2>/dev/null || echo "CFBundlePackageType not set (optional)"
+          ls -la build/device/PopWW.app/
+
       - name: Link device executable
         run: |
           set -euo pipefail
@@ -916,6 +926,16 @@ jobs:
           mkdir -p build/simulator/PopWW.app/Resources
           python3 -c "import plistlib; plist = {'CFBundleExecutable': 'PopWW', 'CFBundleIdentifier': 'com.experiment.popww', 'CFBundleName': 'Prince of Persia WW', 'CFBundleVersion': '1.0', 'CFBundleShortVersionString': '1.0', 'LSRequiresIPhoneOS': True, 'UIRequiredDeviceCapabilities': ['arm64'], 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'], 'MinimumOSVersion': '17.0'}; open('build/simulator/PopWW.app/Info.plist', 'wb').write(plistlib.dumps(plist))"
           echo "APPL????" > build/simulator/PopWW.app/PkgInfo
+
+      - name: Validate simulator Info.plist
+        run: |
+          cd .
+          echo "=== Validating simulator Info.plist ==="
+          plutil -lint build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Info.plist 2>/dev/null || echo "CFBundlePackageType not set (optional)"
+          ls -la build/simulator/PopWW.app/
 
       - name: Link simulator executable
         run: |
