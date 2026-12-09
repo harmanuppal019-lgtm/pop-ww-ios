@@ -421,7 +421,8 @@ static void import_diagnostic_trap(CPU *c, const char *dll, const char *func, ui
         uint32_t arg = R32(c->esp + 4 + i * 4);
         fprintf(stderr, "  arg[%d] = 0x%08x\n", i, arg);
     }
-    guest_trap(c, c->eip, "Missing Tier 4 import");
+    /* Return address is at c->esp (top of stack) */
+    guest_trap(c, R32(c->esp), "Missing Tier 4 import");
 }
 
 static void import_EAX_Ordinal6(CPU *c) {
@@ -469,7 +470,8 @@ static void import_RtlExitUserProcess(CPU *c) {
     uint32_t exit_code = POP_ARG();
     fprintf(stderr, "[Import] RtlExitUserProcess(%u) - terminating\n", exit_code);
     c->eax = exit_code;
-    guest_trap(c, c->eip, "RtlExitUserProcess called");
+    /* Return address is at c->esp (top of stack) */
+    guest_trap(c, R32(c->esp), "RtlExitUserProcess called");
 }
 
 /* ========================================================================
