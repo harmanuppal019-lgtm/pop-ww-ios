@@ -983,16 +983,22 @@ jobs:
           echo "=== Available iOS Simulators ==="
           xcrun simctl list devices available
 
-          echo "=== Finding iPhone 12 mini simulator (iOS 18.x) ==="
-          DEVICE_UDID=$(xcrun simctl list devices available | grep -E "iPhone 12 mini.*\(.*18\." | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+          echo "=== Finding available iPhone simulator (iOS 18.x preferred) ==="
+          # Try iPhone 16 (base model, not Pro/Plus/e) on iOS 18.x first
+          DEVICE_UDID=$(xcrun simctl list devices available | grep -E "^    iPhone 16 \(.*18\." | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
 
           if [ -z "$DEVICE_UDID" ]; then
-            echo "ERROR: No iPhone 12 mini with iOS 18.x found. Trying any iPhone 12 mini..."
-            DEVICE_UDID=$(xcrun simctl list devices available | grep "iPhone 12 mini" | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+            echo "No iPhone 16 on iOS 18.x. Trying any iPhone 16 (base)..."
+            DEVICE_UDID=$(xcrun simctl list devices available | grep -E "^    iPhone 16 \(" | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
           fi
 
           if [ -z "$DEVICE_UDID" ]; then
-            echo "ERROR: No iPhone 12 mini found. Trying any available iPhone simulator..."
+            echo "No iPhone 16 base. Trying any iPhone on iOS 18.x..."
+            DEVICE_UDID=$(xcrun simctl list devices available | grep -E "iPhone.*\(.*18\." | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+          fi
+
+          if [ -z "$DEVICE_UDID" ]; then
+            echo "No iPhone on iOS 18.x. Trying any available iPhone..."
             DEVICE_UDID=$(xcrun simctl list devices available | grep "iPhone" | head -1 | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
           fi
 
