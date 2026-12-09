@@ -1110,7 +1110,25 @@ jobs:
           echo "=== Simulator booted successfully ==="
 
           echo "=== Installing app ==="
-          xcrun simctl install "$DEVICE_UDID" build/simulator/PopWW.app
+          echo "Working directory: $(pwd)"
+          echo "App bundle path: build/simulator/PopWW.app"
+          ls -la build/simulator/PopWW.app/
+          echo "=== Full path to app bundle ==="
+          REAL_PATH=$(realpath build/simulator/PopWW.app)
+          echo "Real path: $REAL_PATH"
+          echo "=== Checking Info.plist at real path ==="
+          plutil -p "$REAL_PATH/Info.plist" | head -20
+          echo "=== Checking binary at real path ==="
+          lipo -info "$REAL_PATH/PopWW"
+          echo "=== Checking codesign status ==="
+          codesign -dv "$REAL_PATH" 2>&1 || echo "Not codesigned (expected for simulator)"
+          echo "=== Trying ad-hoc codesign for simulator ==="
+          codesign --force --sign - "$REAL_PATH" 2>&1 || echo "Codesign failed (may be OK for simulator)"
+          echo "=== Post-codesign verification ==="
+          codesign -dv "$REAL_PATH" 2>&1 || echo "Still not codesigned"
+          echo "=== xcrun simctl install with verbose ==="
+          xcrun simctl install "$DEVICE_UDID" "$REAL_PATH" -v 2>&1 || echo "Install with -v failed, trying without"
+          xcrun simctl install "$DEVICE_UDID" "$REAL_PATH" 2>&1
 
           echo "=== Launching app (CRT boot test) ==="
           timeout 60 xcrun simctl launch --console "$DEVICE_UDID" com.experiment.popww 2>&1 | tee build/simulator/simulator_run.log
