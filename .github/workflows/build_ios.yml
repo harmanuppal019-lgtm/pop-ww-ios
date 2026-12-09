@@ -455,29 +455,6 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Info.plist
           ls -la build/device/PopWW.app/
 
-      - name: Pre-install verification (device)
-        run: |
-          cd .
-          echo "=== Pre-install verification ==="
-          echo "App bundle contents:"
-          find build/device/PopWW.app -type f | sort
-          echo ""
-          echo "Info.plist content:"
-          cat build/device/PopWW.app/Info.plist
-          echo ""
-          echo "Executable check:"
-          ls -la build/device/PopWW.app/PopWW
-          file build/device/PopWW.app/PopWW
-          echo ""
-          echo "CFBundleIdentifier from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/device/PopWW.app/Info.plist
-          echo ""
-          echo "CFBundleExecutable from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/device/PopWW.app/Info.plist
-          echo ""
-          echo "CFBundlePackageType from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Info.plist
-
       - name: Link device executable
         run: |
           set -euo pipefail
@@ -522,6 +499,29 @@ jobs:
           fi
           echo "File type: $(file build/device/PopWW.app/PopWW)"
           echo "Architecture: $(lipo -info build/device/PopWW.app/PopWW 2>/dev/null || echo 'lipo failed')"
+
+      - name: Pre-install verification (device)
+        run: |
+          cd .
+          echo "=== Pre-install verification ==="
+          echo "App bundle contents:"
+          find build/device/PopWW.app -type f | sort
+          echo ""
+          echo "Info.plist content:"
+          cat build/device/PopWW.app/Info.plist
+          echo ""
+          echo "Executable check:"
+          ls -la build/device/PopWW.app/PopWW
+          file build/device/PopWW.app/PopWW
+          echo ""
+          echo "CFBundleIdentifier from plist:"
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/device/PopWW.app/Info.plist
+          echo ""
+          echo "CFBundleExecutable from plist:"
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/device/PopWW.app/Info.plist
+          echo ""
+          echo "CFBundlePackageType from plist:"
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Info.plist
 
       - name: Verify device binary
         run: |
@@ -987,29 +987,6 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Info.plist
           ls -la build/simulator/PopWW.app/
 
-      - name: Pre-install verification (simulator)
-        run: |
-          cd .
-          echo "=== Pre-install verification ==="
-          echo "App bundle contents:"
-          find build/simulator/PopWW.app -type f | sort
-          echo ""
-          echo "Info.plist content:"
-          cat build/simulator/PopWW.app/Info.plist
-          echo ""
-          echo "Executable check:"
-          ls -la build/simulator/PopWW.app/PopWW
-          file build/simulator/PopWW.app/PopWW
-          echo ""
-          echo "CFBundleIdentifier from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Info.plist
-          echo ""
-          echo "CFBundleExecutable from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Info.plist
-          echo ""
-          echo "CFBundlePackageType from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Info.plist
-
       - name: Link simulator executable
         run: |
           set -euo pipefail
@@ -1054,6 +1031,29 @@ jobs:
           fi
           echo "File type: $(file build/simulator/PopWW.app/PopWW)"
           echo "Architecture: $(lipo -info build/simulator/PopWW.app/PopWW 2>/dev/null || echo 'lipo failed')"
+
+      - name: Pre-install verification (simulator)
+        run: |
+          cd .
+          echo "=== Pre-install verification ==="
+          echo "App bundle contents:"
+          find build/simulator/PopWW.app -type f | sort
+          echo ""
+          echo "Info.plist content:"
+          cat build/simulator/PopWW.app/Info.plist
+          echo ""
+          echo "Executable check:"
+          ls -la build/simulator/PopWW.app/PopWW
+          file build/simulator/PopWW.app/PopWW
+          echo ""
+          echo "CFBundleIdentifier from plist:"
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Info.plist
+          echo ""
+          echo "CFBundleExecutable from plist:"
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Info.plist
+          echo ""
+          echo "CFBundlePackageType from plist:"
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Info.plist
 
       - name: Verify simulator binary
         run: |
