@@ -28,7 +28,7 @@ def main():
     
     # Device build
     report.append("## Device Build (arm64-apple-ios)\n")
-    device_app = "device-build/PopWW.app/PopWW"
+    device_app = "device-build/PopWW.app/Contents/MacOS/PopWW"
     exists, size = check_file(device_app)
     if exists:
         report.append(f"- Executable: **FOUND** ({size:,} bytes)\n")
@@ -45,10 +45,10 @@ def main():
             report.append(f"- Translated Functions in Binary: {out.strip()}\n")
     else:
         report.append(f"- Executable: **NOT FOUND**\n")
-    
+
     # Simulator build
     report.append("\n## Simulator Build (arm64-apple-ios-simulator)\n")
-    sim_app = "simulator-build/PopWW.app/PopWW"
+    sim_app = "simulator-build/PopWW.app/Contents/MacOS/PopWW"
     exists, size = check_file(sim_app)
     if exists:
         report.append(f"- Executable: **FOUND** ({size:,} bytes)\n")
@@ -81,7 +81,7 @@ def main():
             report.append("```\n")
     else:
         report.append(f"- Run Log: **NOT FOUND**\n")
-    
+
     # Compilation logs summary
     report.append("\n## Compilation Summary\n")
     for build_type in ["device", "simulator"]:
@@ -90,9 +90,10 @@ def main():
         if os.path.exists(obj_dir):
             obj_files = [f for f in os.listdir(obj_dir) if f.endswith('.o')]
             report.append(f"- Object files: {len(obj_files)}\n")
-            log_dir = f"{build_type}-build"
+        log_dir = f"{build_type}-build"
+        if os.path.exists(log_dir):
             for log_file in os.listdir(log_dir):
-                if log_file.endswith('_compile.log'):
+                if log_file.endswith('_compile.log') or log_file.endswith('_compile.log'):
                     log_path = os.path.join(log_dir, log_file)
                     with open(log_path, 'r') as f:
                         content = f.read()
@@ -115,6 +116,8 @@ def main():
                 report.append(f"- {build_type.capitalize()}: **LINK ERRORS**\n")
             else:
                 report.append(f"- {build_type.capitalize()}: OK\n")
+        else:
+            report.append(f"- {build_type.capitalize()}: **LOG NOT FOUND**\n")
     
     # Write report
     with open("BUILD_REPORT.md", "w") as f:

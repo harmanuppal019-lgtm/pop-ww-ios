@@ -533,7 +533,7 @@ jobs:
           echo "=== Checking sample translated function symbols (dead_strip verification) ==="
           nm build/device/PopWW.app/Contents/MacOS/PopWW | grep -E "f_0040[0-9a-f]{4}" | head -20
           echo "=== Total translated function symbols in binary ==="
-          nm build/device/PopWW.app/PopWW | grep -c "f_004" || echo "Count failed"
+          nm build/device/PopWW.app/Contents/MacOS/PopWW | grep -c "f_004" || echo "Count failed"
           echo "=== Linker map size ==="
           wc -l build/device/link.map
 
@@ -1045,14 +1045,14 @@ jobs:
           cat build/simulator/PopWW.app/Contents/Info.plist
           echo ""
           echo "Executable check:"
-          ls -la build/simulator/PopWW.app/PopWW
-          file build/simulator/PopWW.app/PopWW
+          ls -la build/simulator/PopWW.app/Contents/MacOS/PopWW
+          file build/simulator/PopWW.app/Contents/MacOS/PopWW
           echo ""
           echo "CFBundleIdentifier from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Contents/Info.plist
           echo ""
           echo "CFBundleExecutable from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Contents/Info.plist
           echo ""
           echo "CFBundlePackageType from plist:"
           /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Contents/Info.plist
