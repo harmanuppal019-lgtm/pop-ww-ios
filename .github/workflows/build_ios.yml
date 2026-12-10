@@ -1171,6 +1171,9 @@ jobs:
     needs: [build-device, build-simulator]
     if: always()
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download device artifacts
         uses: actions/download-artifact@v4
         with:
