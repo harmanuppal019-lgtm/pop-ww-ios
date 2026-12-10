@@ -421,12 +421,10 @@ jobs:
             -o build/device/obj/main_ios.o \
             2>&1 | tee build/device/main_ios_compile.log
 
-      - name: Create device .app bundle
+      - name: Create device .app bundle (flat iOS structure)
         run: |
           cd .
-          mkdir -p build/device/PopWW.app/Contents/MacOS
-          mkdir -p build/device/PopWW.app/Contents/Frameworks
-          mkdir -p build/device/PopWW.app/Contents/Resources
+          mkdir -p build/device/PopWW.app
           python3 -c "
             import plistlib
             plist = {
@@ -441,19 +439,19 @@ jobs:
                 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
                 'MinimumOSVersion': '17.0'
             }
-            with open('build/device/PopWW.app/Contents/Info.plist', 'wb') as f:
+            with open('build/device/PopWW.app/Info.plist', 'wb') as f:
                 plistlib.dump(plist, f, fmt=plistlib.FMT_XML)
           "
-          echo "APPL????" > build/device/PopWW.app/Contents/PkgInfo
+          echo "APPL????" > build/device/PopWW.app/PkgInfo
 
       - name: Validate device Info.plist
         run: |
           cd .
           echo "=== Validating device Info.plist ==="
-          plutil -lint build/device/PopWW.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/device/PopWW.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/device/PopWW.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Contents/Info.plist
+          plutil -lint build/device/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/device/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/device/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Info.plist
           ls -la build/device/PopWW.app/
 
       - name: Link device executable
@@ -462,7 +460,7 @@ jobs:
           cd .
           echo "=== Linking device executable ==="
           echo "PWD: $(pwd)"
-          echo "Expected output: build/device/PopWW.app/Contents/MacOS/PopWW"
+          echo "Expected output: build/device/PopWW.app/PopWW"
           echo "Object files:"
           ls -la build/device/obj/*.o | head -20
           xcrun --sdk ${{ env.IOS_SDK }} clang++ \
@@ -481,25 +479,25 @@ jobs:
             -framework QuartzCore \
             -Wl,-dead_strip \
             -Wl,-map,build/device/link.map \
-            -o build/device/PopWW.app/Contents/MacOS/PopWW \
+            -o build/device/PopWW.app/PopWW \
             build/device/obj/*.o \
             2>&1 | tee build/device/link.log
           echo "=== Link exit code: ${PIPESTATUS[0]} ==="
           echo "=== Post-link verification ==="
           echo "PWD: $(pwd)"
           ls -la build/device/PopWW.app/
-          if [ ! -f build/device/PopWW.app/Contents/MacOS/PopWW ]; then
-            echo "ERROR: Executable not found at build/device/PopWW.app/Contents/MacOS/PopWW"
+          if [ ! -f build/device/PopWW.app/PopWW ]; then
+            echo "ERROR: Executable not found at build/device/PopWW.app/PopWW"
             echo "Searching for PopWW in build directory:"
             find build -name PopWW -type f 2>/dev/null || echo "Not found anywhere"
             exit 1
           fi
-          if [ ! -s build/device/PopWW.app/Contents/MacOS/PopWW ]; then
+          if [ ! -s build/device/PopWW.app/PopWW ]; then
             echo "ERROR: Executable is empty"
             exit 1
           fi
-          echo "File type: $(file build/device/PopWW.app/Contents/MacOS/PopWW)"
-          echo "Architecture: $(lipo -info build/device/PopWW.app/Contents/MacOS/PopWW 2>/dev/null || echo 'lipo failed')"
+          echo "File type: $(file build/device/PopWW.app/PopWW)"
+          echo "Architecture: $(lipo -info build/device/PopWW.app/PopWW 2>/dev/null || echo 'lipo failed')"
 
       - name: Pre-install verification (device)
         run: |
@@ -509,31 +507,31 @@ jobs:
           find build/device/PopWW.app -type f | sort
           echo ""
           echo "Info.plist content:"
-          cat build/device/PopWW.app/Contents/Info.plist
+          cat build/device/PopWW.app/Info.plist
           echo ""
           echo "Executable check:"
-          ls -la build/device/PopWW.app/Contents/MacOS/PopWW
-          file build/device/PopWW.app/Contents/MacOS/PopWW
+          ls -la build/device/PopWW.app/PopWW
+          file build/device/PopWW.app/PopWW
           echo ""
           echo "CFBundleIdentifier from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/device/PopWW.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/device/PopWW.app/Info.plist
           echo ""
           echo "CFBundleExecutable from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/device/PopWW.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/device/PopWW.app/Info.plist
           echo ""
           echo "CFBundlePackageType from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/device/PopWW.app/Info.plist
 
       - name: Verify device binary
         run: |
           cd .
-          lipo -info build/device/PopWW.app/Contents/MacOS/PopWW
+          lipo -info build/device/PopWW.app/PopWW
           echo "=== Checking entry point symbol ==="
-          nm build/device/PopWW.app/Contents/MacOS/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
+          nm build/device/PopWW.app/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
           echo "=== Checking sample translated function symbols (dead_strip verification) ==="
-          nm build/device/PopWW.app/Contents/MacOS/PopWW | grep -E "f_0040[0-9a-f]{4}" | head -20
+          nm build/device/PopWW.app/PopWW | grep -E "f_0040[0-9a-f]{4}" | head -20
           echo "=== Total translated function symbols in binary ==="
-          nm build/device/PopWW.app/Contents/MacOS/PopWW | grep -c "f_004" || echo "Count failed"
+          nm build/device/PopWW.app/PopWW | grep -c "f_004" || echo "Count failed"
           echo "=== Linker map size ==="
           wc -l build/device/link.map
 
@@ -954,12 +952,10 @@ jobs:
             -o build/simulator/obj/main_ios.o \
             2>&1 | tee build/simulator/main_ios_compile.log
 
-      - name: Create simulator .app bundle
+      - name: Create simulator .app bundle (flat iOS structure)
         run: |
           cd .
-          mkdir -p build/simulator/PopWW.app/Contents/MacOS
-          mkdir -p build/simulator/PopWW.app/Contents/Frameworks
-          mkdir -p build/simulator/PopWW.app/Contents/Resources
+          mkdir -p build/simulator/PopWW.app
           python3 -c "
             import plistlib
             plist = {
@@ -974,19 +970,19 @@ jobs:
                 'UISupportedInterfaceOrientations': ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
                 'MinimumOSVersion': '17.0'
             }
-            with open('build/simulator/PopWW.app/Contents/Info.plist', 'wb') as f:
+            with open('build/simulator/PopWW.app/Info.plist', 'wb') as f:
                 plistlib.dump(plist, f, fmt=plistlib.FMT_XML)
           "
-          echo "APPL????" > build/simulator/PopWW.app/Contents/PkgInfo
+          echo "APPL????" > build/simulator/PopWW.app/PkgInfo
 
       - name: Validate simulator Info.plist
         run: |
           cd .
           echo "=== Validating simulator Info.plist ==="
-          plutil -lint build/simulator/PopWW.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Contents/Info.plist
+          plutil -lint build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Info.plist
           ls -la build/simulator/PopWW.app/
 
       - name: Link simulator executable
@@ -995,7 +991,7 @@ jobs:
           cd .
           echo "=== Linking simulator executable ==="
           echo "PWD: $(pwd)"
-          echo "Expected output: build/simulator/PopWW.app/Contents/MacOS/PopWW"
+          echo "Expected output: build/simulator/PopWW.app/PopWW"
           echo "Object files:"
           ls -la build/simulator/obj/*.o | head -20
           xcrun --sdk ${{ env.SIMULATOR_SDK }} clang++ \
@@ -1014,25 +1010,25 @@ jobs:
             -framework QuartzCore \
             -Wl,-dead_strip \
             -Wl,-map,build/simulator/link.map \
-            -o build/simulator/PopWW.app/Contents/MacOS/PopWW \
+            -o build/simulator/PopWW.app/PopWW \
             build/simulator/obj/*.o \
             2>&1 | tee build/simulator/link.log
           echo "=== Link exit code: ${PIPESTATUS[0]} ==="
           echo "=== Post-link verification ==="
           echo "PWD: $(pwd)"
           ls -la build/simulator/PopWW.app/
-          if [ ! -f build/simulator/PopWW.app/Contents/MacOS/PopWW ]; then
-            echo "ERROR: Executable not found at build/simulator/PopWW.app/Contents/MacOS/PopWW"
+          if [ ! -f build/simulator/PopWW.app/PopWW ]; then
+            echo "ERROR: Executable not found at build/simulator/PopWW.app/PopWW"
             echo "Searching for PopWW in build directory:"
             find build -name PopWW -type f 2>/dev/null || echo "Not found anywhere"
             exit 1
           fi
-          if [ ! -s build/simulator/PopWW.app/Contents/MacOS/PopWW ]; then
+          if [ ! -s build/simulator/PopWW.app/PopWW ]; then
             echo "ERROR: Executable is empty"
             exit 1
           fi
-          echo "File type: $(file build/simulator/PopWW.app/Contents/MacOS/PopWW)"
-          echo "Architecture: $(lipo -info build/simulator/PopWW.app/Contents/MacOS/PopWW 2>/dev/null || echo 'lipo failed')"
+          echo "File type: $(file build/simulator/PopWW.app/PopWW)"
+          echo "Architecture: $(lipo -info build/simulator/PopWW.app/PopWW 2>/dev/null || echo 'lipo failed')"
 
       - name: Pre-install verification (simulator)
         run: |
@@ -1042,31 +1038,31 @@ jobs:
           find build/simulator/PopWW.app -type f | sort
           echo ""
           echo "Info.plist content:"
-          cat build/simulator/PopWW.app/Contents/Info.plist
+          cat build/simulator/PopWW.app/Info.plist
           echo ""
           echo "Executable check:"
-          ls -la build/simulator/PopWW.app/Contents/MacOS/PopWW
-          file build/simulator/PopWW.app/Contents/MacOS/PopWW
+          ls -la build/simulator/PopWW.app/PopWW
+          file build/simulator/PopWW.app/PopWW
           echo ""
           echo "CFBundleIdentifier from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/simulator/PopWW.app/Info.plist
           echo ""
           echo "CFBundleExecutable from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" build/simulator/PopWW.app/Info.plist
           echo ""
           echo "CFBundlePackageType from plist:"
-          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" build/simulator/PopWW.app/Info.plist
 
       - name: Verify simulator binary
         run: |
           cd .
-          lipo -info build/simulator/PopWW.app/Contents/MacOS/PopWW
+          lipo -info build/simulator/PopWW.app/PopWW
           echo "=== Checking entry point symbol ==="
-          nm build/simulator/PopWW.app/Contents/MacOS/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
+          nm build/simulator/PopWW.app/PopWW | grep f_00845817 || echo "PE entry symbol f_00845817 not found"
           echo "=== Checking sample translated function symbols (dead_strip verification) ==="
-          nm build/simulator/PopWW.app/Contents/MacOS/PopWW | grep -E "f_0040[0-9a-f]{4}" | head -20
+          nm build/simulator/PopWW.app/PopWW | grep -E "f_0040[0-9a-f]{4}" | head -20
           echo "=== Total translated function symbols in binary ==="
-          nm build/simulator/PopWW.app/Contents/MacOS/PopWW | grep -c "f_004" || echo "Count failed"
+          nm build/simulator/PopWW.app/PopWW | grep -c "f_004" || echo "Count failed"
           echo "=== Linker map size ==="
           wc -l build/simulator/link.map
 
@@ -1119,9 +1115,9 @@ jobs:
           REAL_PATH=$(realpath build/simulator/PopWW.app)
           echo "Real path: $REAL_PATH"
           echo "=== Checking Info.plist at real path ==="
-          plutil -p "$REAL_PATH/Contents/Info.plist" | head -20
+          plutil -p "$REAL_PATH/Info.plist" | head -20
           echo "=== Checking binary at real path ==="
-          lipo -info "$REAL_PATH/Contents/MacOS/PopWW"
+          lipo -info "$REAL_PATH/PopWW"
           echo "=== Checking codesign status ==="
           codesign -dv "$REAL_PATH" 2>&1 || echo "Not codesigned (expected for simulator)"
           echo "=== Trying ad-hoc codesign for simulator ==="

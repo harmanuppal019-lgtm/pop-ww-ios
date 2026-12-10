@@ -28,7 +28,7 @@ def main():
     
     # Device build
     report.append("## Device Build (arm64-apple-ios)\n")
-    device_app = "device-build/PopWW.app/Contents/MacOS/PopWW"
+    device_app = "device-build/PopWW.app/PopWW"
     exists, size = check_file(device_app)
     if exists:
         report.append(f"- Executable: **FOUND** ({size:,} bytes)\n")
@@ -48,7 +48,7 @@ def main():
 
     # Simulator build
     report.append("\n## Simulator Build (arm64-apple-ios-simulator)\n")
-    sim_app = "simulator-build/PopWW.app/Contents/MacOS/PopWW"
+    sim_app = "simulator-build/PopWW.app/PopWW"
     exists, size = check_file(sim_app)
     if exists:
         report.append(f"- Executable: **FOUND** ({size:,} bytes)\n")
