@@ -1129,8 +1129,25 @@ jobs:
           xcrun simctl install "$DEVICE_UDID" "$REAL_PATH" 2>&1
 
           echo "=== Launching app (CRT boot test) ==="
-          timeout 60 xcrun simctl launch --console "$DEVICE_UDID" com.experiment.popww 2>&1 | tee build/simulator/simulator_run.log
-          LAUNCH_EXIT=${PIPESTATUS[0]}
+          # macOS doesn't have 'timeout' command, use bash-based timeout
+          xcrun simctl launch --console "$DEVICE_UDID" com.experiment.popww 2>&1 | tee build/simulator/simulator_run.log &
+          LAUNCH_PID=$!
+          # Wait up to 60 seconds
+          for i in {1..60}; do
+            if ! kill -0 $LAUNCH_PID 2>/dev/null; then
+              wait $LAUNCH_PID
+              LAUNCH_EXIT=$?
+              break
+            fi
+            sleep 1
+          done
+          if kill -0 $LAUNCH_PID 2>/dev/null; then
+            echo "Timeout reached, killing process $LAUNCH_PID"
+            kill -TERM $LAUNCH_PID 2>/dev/null
+            sleep 2
+            kill -KILL $LAUNCH_PID 2>/dev/null
+            LAUNCH_EXIT=124
+          fi
 
           echo "=== App launch completed with exit code: $LAUNCH_EXIT ==="
 
