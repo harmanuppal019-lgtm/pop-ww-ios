@@ -68,6 +68,20 @@ static void *stall_watcher(void *arg) {
 }
 
 void call_indirect(CPU *c, uint32_t target) {
+    /* DIAGNOSTIC: Log jump table source address and actual guest memory value */
+    static int diag_logged = 0;
+    if (!diag_logged) {
+        /* Check if this call is from the known jump table at 0x8BB190 */
+        uint32_t ret_addr = R32(c->esp);
+        if (ret_addr == 0x0084583d || ret_addr == 0x00741d56 || ret_addr == 0x007f0f15 ||
+            ret_addr == 0x007f0f75 || ret_addr == 0x008710c9 || ret_addr == 0x0087120a) {
+            uint32_t table_val = R32(0x8bb190);
+            fprintf(stderr, "[DIAG] call_indirect: ret=%08x target=%08x [0x8bb190]=%08x\n",
+                    ret_addr, target, table_val);
+            diag_logged = 1;
+        }
+    }
+
     if (g_stall_dump < 0) {
         g_stall_dump = getenv("RC_STALL_DUMP") != NULL;
         if (g_stall_dump) { pthread_t th; pthread_create(&th, NULL, stall_watcher, NULL); }
