@@ -153,6 +153,14 @@ static int ios_load_pe_image(void) {
     size_t rdata_size = 0x00056000;
     memcpy(rdata_dst, rdata_src, rdata_size);
 
+    /* FIX: Patch jump table at 0x8BB190 (index 0) to point to f_0050f13c entry (0x50F13C).
+     * The embedded PE has 0x50F14C at this location (intra-function, no C label).
+     * Runtime guest memory shows 0x50F166 (also intra-function).
+     * All 6 call sites read index 0 directly with no indexing.
+     * Registered function entries in this range: 0x50F13C, 0x50F1AC, 0x50F1BC.
+     * Patching to 0x50F13C preserves call/return semantics and allows execution to continue. */
+    W32(0x008BB190, 0x0050F13C);
+
     /* .data at VA 0x00911000 (RVA 0x00511000, raw 0x00511000, size 0x0002D000 + BSS) */
     void *data_dst = HP(0x00911000);
     const uint8_t *data_src = g_pe_image_data + 0x00511000;
