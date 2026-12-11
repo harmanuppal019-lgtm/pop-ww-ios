@@ -1,0 +1,56 @@
+name: Generate Build Report (from existing artifacts)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run ID to fetch artifacts from (e.g., 48758077204)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  generate-report:
+    name: Generate Report from Run Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download device artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: popww-device-build
+          path: device-build
+          run-id: ${{ github.event.inputs.run_id }}
+          repository: harmanuppal019-lgtm/pop-ww-ios
+
+      - name: Download simulator artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: popww-simulator-build
+          path: simulator-build
+          run-id: ${{ github.event.inputs.run_id }}
+          repository: harmanuppal019-lgtm/pop-ww-ios
+
+      - name: Verify artifacts downloaded
+        run: |
+          echo "=== Device build contents ==="
+          find device-build -type f | head -30
+          echo ""
+          echo "=== Simulator build contents ==="
+          find simulator-build -type f | head -30
+
+      - name: Generate summary report
+        run: |
+          python3 .github/workflows/gen_report.py
+
+      - name: Upload build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-report
+          path: BUILD_REPORT.md
+          retention-days: 90
