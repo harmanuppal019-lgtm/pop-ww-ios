@@ -22,6 +22,8 @@ jobs:
 
       - name: Get artifact IDs from source run
         id: artifact_ids
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "Fetching artifact IDs from run ${{ github.event.inputs.run_id }}..."
           ARTIFACTS=$(gh api repos/harmanuppal019-lgtm/pop-ww-ios/actions/runs/${{ github.event.inputs.run_id }}/artifacts --jq '.artifacts[] | select(.name=="popww-device-build" or .name=="popww-simulator-build") | "\(.name)=\(.id)"')
@@ -32,6 +34,8 @@ jobs:
           echo "simulator_artifact_id=$SIM_ID" >> $GITHUB_OUTPUT
 
       - name: Download device artifact via API
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           DEVICE_ID="${{ steps.artifact_ids.outputs.device_artifact_id }}"
           echo "Downloading device artifact (ID: $DEVICE_ID)..."
@@ -41,6 +45,8 @@ jobs:
           find device-build -type f | head -30
 
       - name: Download simulator artifact via API
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           SIM_ID="${{ steps.artifact_ids.outputs.simulator_artifact_id }}"
           echo "Downloading simulator artifact (ID: $SIM_ID)..."
