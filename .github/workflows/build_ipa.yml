@@ -1,0 +1,133 @@
+name: Build iOS IPA (Unsigned for SideStore)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run ID to fetch device artifact from (e.g., 48758077204)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-ipa:
+    name: Build Unsigned IPA from Device Artifact
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get device artifact ID from source run
+        id: artifact_id
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Fetching device artifact ID from run ${{ github.event.inputs.run_id }}..."
+          ARTIFACT_ID=$(gh api repos/harmanuppal019-lgtm/pop-ww-ios/actions/runs/${{ github.event.inputs.run_id }}/artifacts --jq '.artifacts[] | select(.name=="popww-device-build") | .id')
+          if [ -z "$ARTIFACT_ID" ]; then
+            echo "ERROR: popww-device-build artifact not found in run ${{ github.event.inputs.run_id }}"
+            exit 1
+          fi
+          echo "Found artifact ID: $ARTIFACT_ID"
+          echo "artifact_id=$ARTIFACT_ID" >> $GITHUB_OUTPUT
+
+      - name: Download device artifact via API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ARTIFACT_ID="${{ steps.artifact_id.outputs.artifact_id }}"
+          echo "Downloading device artifact (ID: $ARTIFACT_ID)..."
+          gh api -H "Accept: application/vnd.github+json" repos/harmanuppal019-lgtm/pop-ww-ios/actions/artifacts/$ARTIFACT_ID/zip > device-build.zip
+          echo "Download complete, extracting..."
+          unzip -q device-build.zip -d device-build
+          echo "Device artifact extracted:"
+          find device-build -type f | head -30
+
+      - name: Verify device build structure
+        run: |
+          echo "=== Verifying device build ==="
+          APP_PATH="device-build/PopWW.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: PopWW.app not found at $APP_PATH"
+            find device-build -type f
+            exit 1
+          fi
+          echo "App bundle found at: $APP_PATH"
+          ls -la "$APP_PATH/"
+
+          # Verify executable
+          EXEC="$APP_PATH/PopWW"
+          if [ ! -f "$EXEC" ]; then
+            echo "ERROR: Executable not found at $EXEC"
+            exit 1
+          fi
+          echo "Executable found: $EXEC"
+          file "$EXEC"
+          lipo -info "$EXEC"
+
+          # Verify Info.plist
+          PLIST="$APP_PATH/Info.plist"
+          if [ ! -f "$PLIST" ]; then
+            echo "ERROR: Info.plist not found at $PLIST"
+            exit 1
+          fi
+          echo "Info.plist found"
+          plutil -lint "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print MinimumOSVersion" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" "$PLIST"
+
+      - name: Create IPA structure
+        run: |
+          echo "=== Creating IPA structure ==="
+          mkdir -p Payload
+          cp -R device-build/PopWW.app Payload/
+
+          # Verify Payload structure
+          echo "=== Payload structure ==="
+          find Payload -type f | sort
+
+          # Create IPA (unsigned)
+          echo "=== Creating unsigned IPA ==="
+          zip -r PopWW.ipa Payload/
+          echo "IPA created: PopWW.ipa"
+          ls -la PopWW.ipa
+
+          # Verify IPA contents
+          echo "=== IPA contents ==="
+          unzip -l PopWW.ipa
+
+      - name: Verify IPA architecture and structure
+        run: |
+          echo "=== Verifying IPA ==="
+          unzip -q PopWW.ipa -d ipa-verify
+          EXEC="ipa-verify/Payload/PopWW.app/PopWW"
+
+          echo "Executable architecture:"
+          lipo -info "$EXEC"
+
+          echo "Executable file type:"
+          file "$EXEC"
+
+          echo "Info.plist verification:"
+          plutil -lint "ipa-verify/Payload/PopWW.app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "ipa-verify/Payload/PopWW.app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print CFBundleExecutable" "ipa-verify/Payload/PopWW.app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print MinimumOSVersion" "ipa-verify/Payload/PopWW.app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print CFBundlePackageType" "ipa-verify/Payload/PopWW.app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print UIRequiredDeviceCapabilities" "ipa-verify/Payload/PopWW.app/Info.plist"
+
+          echo "Codesign status (should be unsigned):"
+          codesign -dv "ipa-verify/Payload/PopWW.app" 2>&1 || echo "Not codesigned (expected for unsigned IPA)"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: popww-unsigned-ipa
+          path: PopWW.ipa
+          retention-days: 30
